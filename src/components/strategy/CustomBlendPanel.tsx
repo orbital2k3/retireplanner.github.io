@@ -75,7 +75,7 @@ export default function CustomBlendPanel() {
       <div className="panel-body" style={{ padding: '16px 20px' }}>
         <div style={{ fontSize: 12, color: 'var(--text-secondary)', marginBottom: 14, lineHeight: 1.6 }}>
           Define age windows with custom withdrawal percentages (must sum to 100%) and an optional yearly Roth conversion ({dollarLabel}).
-          When a window has a conversion amount &gt; 0, it overrides the Roth Conversion Mode setting above.
+          While a custom blend is in use, these amounts are the only conversions; the Roth Conversion Mode setting is ignored.
         </div>
         <div style={{ overflowX: 'auto', WebkitOverflowScrolling: 'touch' }}>
         <table className="data-table" style={{ width: '100%' }}>
@@ -124,7 +124,7 @@ export default function CustomBlendPanel() {
           </div>
         )}
         <div style={{ marginTop: 16, padding: 12, background: 'rgba(13,27,46,0.03)', borderRadius: 8, fontSize: 12, color: 'var(--text-muted)', lineHeight: 1.6 }}>
-          Changes apply <strong>live</strong> to the projection. Want a starting point? Go to <strong>Set Goals</strong>, pick a goal, then <strong>Apply</strong> the result.
+          Changes apply <strong>live</strong> to the projection. Want a starting point? Choose <strong>Optimize for me</strong> in the strategy panel, pick a goal, then <strong>Apply to Plan</strong>.
         </div>
       </div>
     </div>

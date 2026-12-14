@@ -38,6 +38,14 @@ function DeltaCell({ cf, isRunnerUp, onReoptimize }: {
   onReoptimize?: () => void;
 }) {
   const { delta, reoptimizable } = cf;
+  // A depleting row's delta is −chosenScore for every such row, so show when it runs out instead.
+  if (cf.runsOut) {
+    return (
+      <td style={{ fontSize: 12, textAlign: 'right', padding: '6px 8px', whiteSpace: 'nowrap', color: '#16a34a', fontWeight: isRunnerUp ? 700 : 400 }}>
+        {cf.runsOut}
+      </td>
+    );
+  }
   // Class B = reoptimizable (settings rows — positive deltas expected and permanent)
   // Class A = !reoptimizable (ordering + conv-off — positive delta is an optimizer miss)
   const isClassB = reoptimizable === true;
@@ -293,7 +301,7 @@ export default function OptimizerRationaleModal({ plan, optimizerResult, rationa
             <div style={{ fontSize: 16, fontWeight: 700, color: 'var(--navy)' }}>Optimizer Rationale</div>
             <div style={{ fontSize: 12, color: 'var(--text-muted)', marginTop: 3 }}>
               Goal: <strong style={{ color: 'var(--text-secondary)' }}>{GOAL_LABELS[optimizerResult.goal] ?? optimizerResult.goal}</strong>
-              {' · '}{optimizerResult.evaluations.toLocaleString()} projections evaluated
+              {optimizerResult.evaluations > 0 && <>{' · '}{optimizerResult.evaluations.toLocaleString()} projections evaluated</>}
             </div>
           </div>
           <button onClick={onClose} style={{ background: 'transparent', border: 'none', fontSize: 22, cursor: 'pointer', color: 'var(--text-muted)', lineHeight: 1, padding: '0 0 0 8px' }}>×</button>
@@ -321,6 +329,9 @@ export default function OptimizerRationaleModal({ plan, optimizerResult, rationa
         {trace && (
           <div style={{ marginBottom: 20 }}>
             <div style={{ fontSize: 13, fontWeight: 700, color: 'var(--navy)', marginBottom: 2 }}>What it beat</div>
+            {trace.context && (
+              <div style={{ fontSize: 12, color: 'var(--text-muted)', marginBottom: 6, lineHeight: 1.5 }}>{trace.context}</div>
+            )}
             <LedgerTable
               cfs={trace.counterfactuals}
               runnerUpId={trace.runnerUpId}

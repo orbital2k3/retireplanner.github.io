@@ -1,11 +1,12 @@
 import React, { useMemo, useState, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { usePlanStore, useProjection } from '../store/usePlanStore';
+import { usePlanStore, useProjection, useYearNotes } from '../store/usePlanStore';
 import { useOptimizerStore } from '../store/useOptimizerStore';
 import { fmtM, fmtCompactWithSign, fmtPct, fmtPtsWithSign } from '../lib/format';
 import WhatIfBar from '../components/WhatIfBar';
 import ScenarioCompare from '../components/ScenarioCompare';
 import StrategyChooser from '../components/StrategyChooser';
+import OptimizingLabel from '../components/OptimizingLabel';
 import type { Scenario } from '../engine/scenario';
 import { depletionAge, initialWithdrawalRate } from '../engine/projection';
 import PortfolioTrajectory from '../components/charts/PortfolioTrajectory';
@@ -16,6 +17,7 @@ import ChartFrame from '../components/charts/ChartFrame';
 import { compareWithWithoutConversion, hasComparableConversionBaseline } from '../engine/comparison';
 import { explainPolicy, type PolicyRationale } from '../engine/explain/optimizerRationale';
 import { buildDecisionTrace, type DecisionTrace } from '../engine/explain/decisionTrace';
+import { restoredOptimizeResult } from '../engine/explain/restoredResult';
 import TaxAdjustedBreakdown from '../components/TaxAdjustedBreakdown';
 import OptimizerRationaleModal from '../components/OptimizerRationaleModal';
 import type { Plan } from '../schemas/plan';
@@ -24,6 +26,8 @@ import { GOAL_LABELS } from '../engine/goalLabels';
 import { useOptimizerApplied } from '../hooks/useOptimizerApplied';
 import { runOptimizer, commitOptimizerPlan, discardPending, optimizerPatchFromFlat } from '../store/strategyActions';
 import { enginePlan } from '../engine/strategy/savedPlan';
+import { notesInDisplayDollars } from '../engine/explain/displayDollars';
+import { lockedSpendHeadline } from '../engine/fixedExpenses';
 
 export default function Dashboard() {
   const plan = usePlanStore((s) => s.plan);
@@ -34,11 +38,18 @@ export default function Dashboard() {
   const [showTemplatePicker, setShowTemplatePicker] = useState(false);
   const [rationaleOpen, setRationaleOpen] = useState(false);
   const [breakdownOpen, setBreakdownOpen] = useState(false);
-  const [reoptimizing, setReoptimizing] = useState(false);
-  const optimizerResult = useOptimizerStore((s) => s.result);
+  const [reoptProgress, setReoptProgress] = useState<number | null>(null);
+  const reoptimizing = reoptProgress !== null;
+  const sessionResult = useOptimizerStore((s) => s.result);
+  // After a reload (or a discard) only the stored result is left; rebuild it so the rationale link stays.
+  const restoredResult = useMemo(() => (sessionResult ? null : restoredOptimizeResult(plan)), [sessionResult, plan]);
+  const optimizerResult = sessionResult ?? restoredResult;
   const pendingPlan = useOptimizerStore((s) => s.pendingPlan);
   const pendingGoal = useOptimizerStore((s) => s.pendingGoal);
   const proj = useProjection(pendingPlan ?? undefined);
+  // Measured conversion notes for the rationale modal only (~35 ms), gated like the trace below.
+  const rawNotes = useYearNotes(proj, pendingPlan ?? undefined, rationaleOpen);
+  const decisionNotes = useMemo(() => notesInDisplayDollars(rawNotes, proj.rows, real), [rawNotes, proj.rows, real]);
 
   // The engine view of what the charts show (a pending result first).
   const effectivePlan = useMemo(() => enginePlan(pendingPlan ?? plan), [pendingPlan, plan]);
@@ -84,7 +95,7 @@ export default function Dashboard() {
 
   const lifetimeSS = proj.rows.reduce((s, r) => s + (real ? r.totalSS / r.inflationFactor : r.totalSS), 0);
   // The HSA early-draw penalty is an additional federal tax (Form 8889), kept out of the row's fedTax.
-  const allInTax = (r: (typeof proj.rows)[number]) => r.fedTax + r.stateTaxAmt + r.irmaa + r.niit + r.hsaPenalty;
+  const allInTax = (r: (typeof proj.rows)[number]) => r.fedTax + r.stateTaxAmt + r.irmaa + r.niit + r.hsaPenalty + r.earlyWdPenalty;
   const lifetimeAllInTax = proj.rows.reduce((s, r) => s + (real ? allInTax(r) / r.inflationFactor : allInTax(r)), 0);
   const lifetimeIRMAA = proj.rows.reduce((s, r) => s + (real ? r.irmaa / r.inflationFactor : r.irmaa), 0);
   const retirementYears = A.planThroughAge - A.retirementAge;
@@ -123,13 +134,13 @@ export default function Dashboard() {
   const handleReoptimize = useCallback(async (patch: Partial<Plan>) => {
     if (!optimizerResult || reoptimizing) return;
     setRationaleOpen(false);
-    setReoptimizing(true);
+    setReoptProgress(0);
     try {
-      await runOptimizer({ plan, goal: optimizerResult.goal, patch: optimizerPatchFromFlat(patch) });
+      await runOptimizer({ plan, goal: optimizerResult.goal, patch: optimizerPatchFromFlat(patch), onProgress: (frac) => setReoptProgress(frac) });
     } catch (err) {
       console.error('[Dashboard] re-optimize failed:', err);
     } finally {
-      setReoptimizing(false);
+      setReoptProgress(null);
     }
   }, [optimizerResult, reoptimizing, plan]);
 
@@ -151,6 +162,11 @@ export default function Dashboard() {
                 {pendingGoal ? GOAL_LABELS[pendingGoal] ?? pendingGoal : 'Optimizer'} result ready
               </span>
               <span style={{ fontSize: 12, color: '#9a7830' }}>— not yet saved to your plan</span>
+              {pendingGoal === 'max-sustainable-spending' && optimizerResult?.recommendedAnnualSpend != null && (() => {
+                // Locked rows (P7.0a): split the recommended total into what was held and what was adjusted.
+                const line = lockedSpendHeadline(plan.expenseStreams, optimizerResult.recommendedAnnualSpend);
+                return line && <span style={{ fontSize: 12, color: '#9a7830' }}> · {line}</span>;
+              })()}
               {(optimizerResult?.legacyTargetTaxAdjReal ?? 0) > 0 && (() => {
                 const tgt = optimizerResult!.legacyTargetTaxAdjReal!;
                 const achieved = optimizerResult?.achievedLegacyTaxAdjReal;
@@ -205,7 +221,7 @@ export default function Dashboard() {
                 disabled={reoptimizing}
                 style={{ fontSize: 11, padding: 0, background: 'transparent', border: 'none', color: reoptimizing ? 'var(--text-muted)' : 'var(--gold)', cursor: reoptimizing ? 'default' : 'pointer', fontFamily: 'inherit', textAlign: 'left', textDecoration: 'underline', fontWeight: 600 }}
               >
-                {reoptimizing ? 're-optimizing…' : 'explain optimization rationale →'}
+                {reoptimizing ? <OptimizingLabel progress={reoptProgress} text="re-optimizing…" /> : 'explain optimization rationale →'}
               </button>
             )}
           </div>
@@ -452,7 +468,7 @@ export default function Dashboard() {
           optimizerResult={optimizerResult}
           rationale={rationale}
           trace={trace}
-          decisionNotes={proj.decisionNotes}
+          decisionNotes={decisionNotes}
           onClose={() => setRationaleOpen(false)}
           onReoptimize={handleReoptimize}
         />

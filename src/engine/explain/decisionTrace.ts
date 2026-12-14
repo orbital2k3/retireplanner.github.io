@@ -7,9 +7,11 @@ import type { UserGoal } from '../recommender';
 import { runProjection, depletionAge as calcDepletionAge } from '../projection';
 import { compareWithWithoutConversion, hasComparableConversionBaseline } from '../comparison';
 import { REC_GOALS } from '../recommender';
-import { FED_BRACKETS_MFJ } from '../taxConstants';
+import { FED_BRACKETS_MFJ, FED_BRACKETS_SINGLE } from '../taxConstants';
 import { hsaTaxableBalance } from '../taxAdjusted';
 import { resolveStrategy } from '../strategy/resultSettings';
+import { householdPlanThroughAgeA } from '../streamWindow';
+import { fmtUSD } from '../../lib/format';
 
 export type CfKind = 'conversion' | 'ordering' | 'taxSourcing' | 'assumption';
 export type CfAdaptation = 're-adapted' | 'policy-held' | 'rescored';
@@ -28,6 +30,8 @@ export interface Counterfactual {
   lifetimeConversionReal: number;
   depletionAge: number | null;
   ranOut: boolean;
+  /** "runs out at 87 (13 yrs early)" when the row depletes; shown in place of delta. */
+  runsOut?: string;
   reoptimizable?: boolean;
   planPatch?: Partial<Plan>;
 }
@@ -58,6 +62,8 @@ export interface DecisionTrace {
   chosenScore: number;
   counterfactuals: Counterfactual[];
   runnerUpId: string | null;
+  /** What every row is run at, for goals that solve for an age or a spend level; null for max-end. */
+  context: string | null;
   ordRate: OrdRateSensitivity | null;
   settings: SettingImpact[];
   degraded: string[];
@@ -71,12 +77,60 @@ const PRESET_LABELS: Record<string, string> = {
   bracketfill:  'Bracket-fill withdrawal',
 };
 
+/** A depleting row scores 0, so its delta is just −chosenScore: identical for every such row, and
+ *  ~$0 under the solving goals, whose chosen plan sits at the edge of feasibility by construction.
+ *  Depletion timing is what separates them. Couples get a calendar year: depletionAge is in Person
+ *  A's frame and can pass A's own plan-through age while the survivor is still in the plan. */
+function depletionLabel(cf: Counterfactual, plan: Plan): string | undefined {
+  if (!cf.applicable || !cf.ranOut || cf.depletionAge == null) return undefined;
+  const early = householdPlanThroughAgeA(plan) - cf.depletionAge;
+  const when = plan.personB
+    ? `in ${Number(plan.personA.dob.slice(0, 4)) + cf.depletionAge}`
+    : `at ${cf.depletionAge}`;
+  return `runs out ${when}${early > 0 ? ` (${early} yr${early === 1 ? '' : 's'} early)` : ''}`;
+}
+
+const totalSpend = (plan: Plan) => plan.expenseStreams.reduce((s, e) => s + e.annualAmount, 0);
+
+/** The solved answer for goals that search an age or a spend level, read off the plan the trace is
+ *  built on (the pending or applied plan already carries it), so a restored result works too. */
+export function solvedOutcome(plan: Plan, goal: UserGoal): string | null {
+  if (goal === 'min-retirement-age') return `Earliest retirement: ${plan.personA.name || 'you'} at ${plan.personA.retirementAge}.`;
+  if (goal === 'max-sustainable-spending') return `Max sustainable spending: ${fmtUSD(totalSpend(plan))}/yr (today's $).`;
+  return null;
+}
+
+function ledgerContext(plan: Plan, goal: UserGoal): string | null {
+  const rest = 'the rest are ranked by tax-adjusted end balance.';
+  if (goal === 'min-retirement-age') {
+    const who = plan.personA.name || 'you';
+    return `Every alternative is run with ${who} retiring at ${plan.personA.retirementAge}. One that runs out of money could not support retiring that early; ${rest}`;
+  }
+  if (goal === 'max-sustainable-spending') {
+    return `Every alternative is run at the solved spending of ${fmtUSD(totalSpend(plan))}/yr. One that runs out of money could not sustain it; ${rest}`;
+  }
+  return null;
+}
+
+/** Funded rows first by delta desc; depleting rows after, latest depletion first. */
+function compareCf(a: Counterfactual, b: Counterfactual): number {
+  if (a.ranOut !== b.ranOut) return a.ranOut ? 1 : -1;
+  if (a.ranOut) {
+    const da = a.depletionAge ?? -Infinity, db = b.depletionAge ?? -Infinity;
+    if (da !== db) return db - da;
+  }
+  return b.delta - a.delta;
+}
+
 const PRESETS = ['taxfirst', 'rothfirst', 'tradfirst', 'proportional', 'bracketfill'] as const;
 
-// MFJ bracket tops for the three ceiling counterfactuals (today's $, engine inflates at use time)
-const CEIL_12 = FED_BRACKETS_MFJ[1][0];  // $100,800
-const CEIL_22 = FED_BRACKETS_MFJ[2][0];  // $211,400
-const CEIL_24 = FED_BRACKETS_MFJ[3][0];  // $403,550
+/** Bracket tops for the three ceiling counterfactuals (today's $, engine inflates at use time), on
+ *  the plan's filing status as the UI's ceiling pickers choose it: the engine applies a stored
+ *  ceiling as-is (`effectiveBracketCeiling`), so a single filer's "12% top" is $50,400, not $100,800 (F10). */
+function bracketTops(plan: Plan): { ceil12: number; ceil22: number; ceil24: number } {
+  const b = plan.personB ? FED_BRACKETS_MFJ : FED_BRACKETS_SINGLE;
+  return { ceil12: b[1][0], ceil22: b[2][0], ceil24: b[3][0] };
+}
 
 /** Copy a policy's windows with convAmt absent so bracket-fill mode regains control.
  *  Never write convAmt: 0 here — it pins conversions to zero and makes all three
@@ -259,10 +313,11 @@ export function buildDecisionTrace(livePlan: Plan, result: OptimizeResult): Deci
   // These are Class B (settings) — positive deltas are expected and permanent; they get a
   // re-optimize button (Phase 1b, Step 7). planPatch carries what that button applies.
   const strippedPolicy = stripConv(result.policy);
+  const { ceil12, ceil22, ceil24 } = bracketTops(plan);
   const CEIL_ROWS: Array<{ id: string; label: string; ceiling: number }> = [
-    { id: 'conv-ceil-12', label: 'Fill to 12% bracket top', ceiling: CEIL_12 },
-    { id: 'conv-ceil-22', label: 'Fill to 22% bracket top', ceiling: CEIL_22 },
-    { id: 'conv-ceil-24', label: 'Fill to 24% bracket top', ceiling: CEIL_24 },
+    { id: 'conv-ceil-12', label: 'Fill to 12% bracket top', ceiling: ceil12 },
+    { id: 'conv-ceil-22', label: 'Fill to 22% bracket top', ceiling: ceil22 },
+    { id: 'conv-ceil-24', label: 'Fill to 24% bracket top', ceiling: ceil24 },
   ];
   for (const { id, label, ceiling } of CEIL_ROWS) {
     const ceilConversion: ConversionParams = {
@@ -309,9 +364,10 @@ export function buildDecisionTrace(livePlan: Plan, result: OptimizeResult): Deci
       ? buildOrdRateSensitivity(result.projection, cmp.noConv, activeRate, chosenScore, convOffCf.score)
       : null;
 
-  // Applicable rows sorted by delta desc (runner-up = closest to beating chosen);
+  // Applicable rows sorted by compareCf (runner-up = closest to beating chosen);
   // inapplicable rows appended last so they render greyed but never omitted.
-  const applicable = counterfactuals.filter((c) => c.applicable).sort((a, b) => b.delta - a.delta);
+  for (const cf of counterfactuals) cf.runsOut = depletionLabel(cf, plan);
+  const applicable = counterfactuals.filter((c) => c.applicable).sort(compareCf);
   const inapplicable = counterfactuals.filter((c) => !c.applicable);
   const runnerUpId = applicable[0]?.id ?? null;
 
@@ -321,6 +377,7 @@ export function buildDecisionTrace(livePlan: Plan, result: OptimizeResult): Deci
     chosenScore,
     counterfactuals: [...applicable, ...inapplicable],
     runnerUpId,
+    context: ledgerContext(plan, goal),
     ordRate,
     settings: buildSettingsImpact(plan, result, [...applicable, ...inapplicable]),
     degraded,

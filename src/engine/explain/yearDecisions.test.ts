@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { buildYearDecisions, type YearDecisionContext } from './yearDecisions';
+import { attributeConversionNotes, buildYearDecisions, tidyYearNotes, type YearDecision, type YearDecisionContext } from './yearDecisions';
 import { fmtUSD } from '../../lib/format';
 
 const base: YearDecisionContext = {
@@ -48,6 +48,20 @@ describe('buildYearDecisions', () => {
       expect(text).toContain(fmtUSD(52_000));
       expect(text).toContain(fmtUSD(206_700));
       expect(text).toContain(fmtUSD(154_700));
+    });
+  });
+
+  describe('zero headroom (audit 2026-12-04)', () => {
+    it('$0 of room is never "the full available headroom"', () => {
+      const notes = buildYearDecisions({ ...base, conv: 81_159, headroomNominal: 0, convOptimizerSet: true });
+      expect(notes.find(x => x.code === 'conv-bracket-headroom')).toBeUndefined();
+      expect(notes.find(x => x.code === 'conv-optimizer-policy')).toBeDefined();
+    });
+
+    it('a mode-set amount short of the ceiling and the balance names the setting, not the balance', () => {
+      const notes = buildYearDecisions({ ...base, conv: 20_000, headroomNominal: 0, maxConv: 600_000 });
+      expect(notes.find(x => x.code === 'conv-trad-cap')).toBeUndefined();
+      expect(notes.find(x => x.code === 'conv-mode-amount')?.text).toContain(fmtUSD(20_000));
     });
   });
 
@@ -270,5 +284,119 @@ describe('buildYearDecisions', () => {
         if (v > 0) expect(n.text).toContain(fmtUSD(v));
       }
     });
+  });
+});
+
+describe('attributeConversionNotes (F10: who set the conversion)', () => {
+  const zero = buildYearDecisions({ ...base, conv: 0, convPolicyZero: true });
+  const partial = buildYearDecisions({ ...base, conv: 20_000, convOptimizerSet: true });
+
+  it('the builder names no source', () => {
+    for (const n of [...zero, ...partial]) expect(n.text).not.toMatch(/optimizer|manual schedule/i);
+  });
+
+  it('optimizer: a zero is the optimizer\'s choice, not a manual schedule', () => {
+    const [n] = attributeConversionNotes(zero, 'optimizer').filter((x) => x.code === 'conv-policy-zero');
+    expect(n.text).toContain('The optimizer chose zero');
+    expect(n.text).not.toMatch(/schedule sets/);
+    const [p] = attributeConversionNotes(partial, 'optimizer').filter((x) => x.code === 'conv-optimizer-policy');
+    expect(p.text).toContain(`the optimizer set this year's conversion to ${fmtUSD(20_000)}`);
+    expect(p.text).toContain(fmtUSD(32_000));
+  });
+
+  it('manual: the user\'s schedule, with no optimizer reasoning', () => {
+    const [n] = attributeConversionNotes(zero, 'manual').filter((x) => x.code === 'conv-policy-zero');
+    expect(n.text).toContain('Your schedule sets the conversion amount to zero');
+    const [p] = attributeConversionNotes(partial, 'manual').filter((x) => x.code === 'conv-optimizer-policy');
+    expect(p.text).toContain('your schedule set');
+    expect(p.text).not.toMatch(/optimizer/i);
+  });
+
+  it('absent source leaves the notes unchanged; other notes untouched', () => {
+    expect(attributeConversionNotes(zero, undefined)).toBe(zero);
+    const other = buildYearDecisions({ ...base, conv: 52_000 });
+    expect(attributeConversionNotes(other, 'optimizer')).toEqual(other);
+  });
+});
+
+describe('attributeConversionNotes: withdrawal spill on an optimizer result', () => {
+  // The reported year: the window stores 71/29/0, taxable ran low, the draw came out 52/48/0.
+  const spillAt74: YearDecisionContext = {
+    ...base, ageA: 74, gap: 50_000, wdTax: 26_000, wdTrd: 24_000, wdRth: 0,
+    spill: { kind: 'pct-unhonorable', amount: 9_243 },
+    spillWindow: { pctTaxable: 0.71, pctTraditional: 0.29, pctRoth: 0 },
+  };
+  const spillOf = (notes: ReturnType<typeof buildYearDecisions>) => notes.find((x) => x.code === 'wd-policy-spill')!;
+
+  it('optimizer: says which account ran low and what was drawn, with no window shares', () => {
+    const n = spillOf(attributeConversionNotes(buildYearDecisions(spillAt74), 'optimizer'));
+    expect(n.text).toBe(`Age 74 — taxable ran low, so the ${fmtUSD(50_000)} needed came from taxable (${fmtUSD(26_000)}) and pre-tax (${fmtUSD(24_000)}).`);
+    expect(n.text).not.toMatch(/%|window|honored/);
+    expect(n.severity).toBe('info');
+  });
+
+  it('manual: the user\'s own split keeps the window explanation', () => {
+    const n = spillOf(attributeConversionNotes(buildYearDecisions(spillAt74), 'manual'));
+    expect(n.text).toContain('71% taxable / 29% pre-tax / 0% Roth');
+    expect(n.severity).toBe('caution');
+  });
+
+  it('optimizer: a pre-tax cap is stated as the plan\'s limit', () => {
+    const ctx: YearDecisionContext = { ...spillAt74, wdTax: 40_000, wdTrd: 10_000, spill: { kind: 'trad-cap', amount: 5_000, tradCap: 10_000 } };
+    const n = spillOf(attributeConversionNotes(buildYearDecisions(ctx), 'optimizer'));
+    expect(n.text).toContain(`limits pre-tax withdrawals to ${fmtUSD(10_000)}`);
+    expect(n.text).not.toMatch(/%|window|honored/);
+  });
+
+  it('optimizer: accounts running out stays a caution', () => {
+    const ctx: YearDecisionContext = { ...spillAt74, wdTax: 30_000, wdTrd: 12_000, spill: { kind: 'balance-exhausted', amount: 8_000 } };
+    const n = spillOf(attributeConversionNotes(buildYearDecisions(ctx), 'optimizer'));
+    expect(n.severity).toBe('caution');
+    expect(n.text).toContain(`${fmtUSD(8_000)} of the ${fmtUSD(50_000)} needed could not be withdrawn`);
+  });
+
+  it('optimizer: says empty when nothing came from the account', () => {
+    const ctx: YearDecisionContext = { ...spillAt74, wdTax: 0, wdTrd: 50_000 };
+    expect(spillOf(attributeConversionNotes(buildYearDecisions(ctx), 'optimizer')).text)
+      .toBe(`Age 74 — taxable was empty, so the ${fmtUSD(50_000)} needed came from pre-tax (${fmtUSD(50_000)}).`);
+  });
+
+  it('optimizer: a following year with the same accounts short adds no note; a change does', () => {
+    const at = (ageA: number, wdTax: number, wdTrd: number, wdRth: number) =>
+      buildYearDecisions({ ...spillAt74, ageA, wdTax, wdTrd, wdRth, spillWindow: { pctTaxable: 0.5, pctTraditional: 0.5, pctRoth: 0 } });
+    const notes = attributeConversionNotes([...at(77, 0, 40_000, 10_000), ...at(78, 0, 40_000, 10_000), ...at(79, 0, 0, 50_000)], 'optimizer');
+    expect(notes.filter((x) => x.code === 'wd-policy-spill').map((x) => x.ageA)).toEqual([77, 79]);
+  });
+
+  it('optimizer: a year before the first window gets no note', () => {
+    const ctx: YearDecisionContext = { ...spillAt74, spill: { kind: 'no-window', amount: 50_000 }, spillWindow: undefined };
+    expect(attributeConversionNotes(buildYearDecisions(ctx), 'optimizer').some((x) => x.code === 'wd-policy-spill')).toBe(false);
+  });
+});
+
+describe('tidyYearNotes (Why column)', () => {
+  const note = (ageA: number, code: YearDecision['code'], severity: YearDecision['severity'] = 'info', binding = false): YearDecision =>
+    ({ year: ageA - 59, ageA, code, severity, binding, text: `${code} at ${ageA}.` });
+
+  it('a pattern callout shows once per run of years and names where the run ends', () => {
+    const notes = [70, 71, 72, 75, 76, 80].map((a) => note(a, 'conv-with-trad-wd'));
+    expect(tidyYearNotes(notes).map((n) => n.text)).toEqual([
+      'conv-with-trad-wd at 70. The same applies through age 72.',
+      'conv-with-trad-wd at 75. The same applies through age 76.',
+      'conv-with-trad-wd at 80.',
+    ]);
+  });
+
+  it('runs are tracked per code; year-specific notes are never collapsed', () => {
+    const notes = [70, 71].flatMap((a) => [note(a, 'conv-optimizer-policy', 'info', true), note(a, 'conv-during-rmd'), note(a, 'conv-with-trad-wd')]);
+    const out = tidyYearNotes(notes);
+    expect(out.filter((n) => n.code === 'conv-optimizer-policy').map((n) => n.ageA)).toEqual([70, 71]);
+    expect(out.filter((n) => n.code === 'conv-during-rmd').map((n) => n.ageA)).toEqual([70]);
+    expect(out.filter((n) => n.code === 'conv-with-trad-wd').map((n) => n.ageA)).toEqual([70]);
+  });
+
+  it('within a year: warnings, then cautions, then binding notes first; years keep their order', () => {
+    const notes = [note(70, 'conv-with-trad-wd'), note(70, 'conv-bracket-headroom', 'info', true), note(70, 'wd-policy-spill', 'caution', true), note(71, 'irmaa-tier', 'warning')];
+    expect(tidyYearNotes(notes).map((n) => n.code)).toEqual(['wd-policy-spill', 'conv-bracket-headroom', 'conv-with-trad-wd', 'irmaa-tier']);
   });
 });

@@ -1,0 +1,114 @@
+{
+ "B-owned · min-retirement-age": {
+  "headline": 55,
+  "metric": 2616362,
+  "gap": 671,
+  "baseMatches": true,
+  "boundaryFeasible": false,
+  "floorMargin": -200126,
+  "verifierInversions": 36,
+  "cert": {
+   "gapBound": 33090,
+   "inversions": 36,
+   "floorMargin": -141154,
+   "seedSpread": 4024,
+   "lpBound": 2652536
+  }
+ },
+ "D · max-sustainable-spending": {
+  "headline": 93869,
+  "metric": 0,
+  "gap": 0,
+  "baseMatches": true,
+  "boundaryFeasible": false,
+  "floorMargin": null,
+  "verifierInversions": 33,
+  "cert": {
+   "gapBound": 0,
+   "inversions": 33,
+   "floorMargin": 0,
+   "seedSpread": 0,
+   "lpBound": null
+  }
+ },
+ "O-owned · max-sustainable-spending": {
+  "headline": 212029,
+  "metric": 3237,
+  "gap": 4,
+  "baseMatches": true,
+  "boundaryFeasible": false,
+  "floorMargin": null,
+  "verifierInversions": 21,
+  "cert": {
+   "gapBound": 0,
+   "inversions": 21,
+   "floorMargin": -3237,
+   "seedSpread": 0,
+   "lpBound": null
+  }
+ },
+ "P · max-sustainable-spending": {
+  "headline": 98430,
+  "metric": 352,
+  "gap": 340,
+  "baseMatches": true,
+  "boundaryFeasible": false,
+  "floorMargin": null,
+  "verifierInversions": 32,
+  "cert": {
+   "gapBound": 8,
+   "inversions": 32,
+   "floorMargin": -352,
+   "seedSpread": 0,
+   "lpBound": null
+  }
+ },
+ "S · max-end-balance": {
+  "headline": 3023287,
+  "metric": 3023287,
+  "gap": 49,
+  "baseMatches": true,
+  "boundaryFeasible": null,
+  "floorMargin": -14263,
+  "verifierInversions": 13,
+  "cert": {
+   "gapBound": 14,
+   "inversions": 13,
+   "floorMargin": -14263,
+   "seedSpread": 144,
+   "lpBound": null
+  }
+ },
+ "Z58 · max-end-balance": {
+  "headline": 598173,
+  "metric": 598173,
+  "gap": 348,
+  "baseMatches": true,
+  "boundaryFeasible": null,
+  "floorMargin": -10329,
+  "verifierInversions": 9,
+  "cert": {
+   "gapBound": 210,
+   "inversions": 9,
+   "floorMargin": -10329,
+   "seedSpread": 4,
+   "lpBound": 598522
+  }
+ },
+ "Z65 · min-retirement-age": {
+  "headline": 58,
+  "metric": 598500,
+  "gap": 20,
+  "baseMatches": true,
+  "boundaryFeasible": null,
+  "floorMargin": -10657,
+  "verifierInversions": 7,
+  "cert": {
+   "gapBound": 17,
+   "inversions": 7,
+   "floorMargin": -10657,
+   "seedSpread": 4,
+   "lpBound": 598522
+  }
+ }
+}

@@ -47,3 +47,8 @@ spend-with-legacy.md
 
 # Personal exports of a real plan (birth dates, balances); some local tests read one if present
 /retirement-optimizer-*.json
+
+# Optimizer scorecard: user plans for acceptance testing
+src/engine/__scorecard__/user/
+docs/optimizer-confidence/scorecard/raw/
+docs/optimizer-confidence/explain-audit/audit.json

@@ -16,6 +16,110 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    version: '2.4.1',
+    date: '2026-12-13',
+    summary: 'Bracket-fill conversions stay inside your bracket, Medicare IRMAA figures agree everywhere, and the Why column is shorter.',
+    changes: [
+      {
+        kind: 'fix',
+        title: 'Bracket-fill conversions stay inside your bracket',
+        text: 'Conversions could push income past the ceiling you picked. They are now sized after the year’s withdrawals, so income stops at the ceiling. A widowed spouse’s years use the single-filer bracket.',
+        bullets: [
+          'Saved results built with bracket-fill conversions are marked out of date. Press Optimize to refresh.',
+        ],
+      },
+      {
+        kind: 'fix',
+        title: 'Medicare IRMAA figures agree',
+        text: 'The IRMAA chart, table, Why notes and optimizer rationale now show the same income and surcharge tier for each year.',
+      },
+      {
+        kind: 'cosmetic',
+        title: 'Shorter Why notes',
+        text: 'Withdrawal notes say what was drawn and why, without the optimizer’s internal percentages. Repeated explanations appear once, and the most important note comes first.',
+      },
+    ],
+  },
+  {
+    version: '2.4.0',
+    date: '2026-12-03',
+    summary: 'A new optimizer finds better plans, every goal now avoids early-withdrawal penalties before 59½, and you can lock an expense’s amount. Monte Carlo’s Optimize for Robustness step is gone.',
+    changes: [
+      {
+        kind: 'feature',
+        title: 'A better optimizer',
+        text: 'Re-optimizing now finds a better plan. "Optimize for me" uses a new search engine. On our test set it matches or beats the old optimizer on almost every goal and plan, with every result passing the same safety checks.',
+        bullets: [
+          'Your saved results stay as they are. A plan you optimized before this release isn’t marked out of date and keeps its strategy until you press Optimize again. Its projected numbers can still change where the tax corrections below apply.',
+        ],
+      },
+      {
+        kind: 'feature',
+        title: 'Withdrawals before 59½',
+        text: 'Every goal now avoids early-withdrawal penalties. Max End Balance and Max Spending used to draw from IRAs and 401(k)s before 59½ without counting the 10% penalty; only Earliest Retirement avoided it. Now all goals hold off pre-tax withdrawals until each person reaches 59½ (by birth month). This applies to each spouse separately.',
+        bullets: [
+          'New option: "Allow withdrawals before 59½ (pays the 10% penalty)", in Inputs › Optimization Goal and on the Dashboard’s Optimize tab, shown while someone is under 59½. Leave it unchecked to avoid the penalty.',
+          'The penalty now shows up. It appears in the Projections "Early WD Penalty" column (shown when non-zero), the cash-flow Sankey, the Dashboard’s all-in tax, and lifetime-tax explanations. A warning says who chose the early draw: you, in "Set it myself", or the optimizer, when it had no other option.',
+          'New field: "Roth contributions (optional)", under the Roth balance of anyone under 59½. Contributions can come out early without tax or penalty; only earnings are penalized.',
+        ],
+      },
+      {
+        kind: 'feature',
+        title: 'Lock an expense’s amount',
+        text: 'The new lock button on an expense row keeps that amount fixed when Max Spending or the spending slider scales your spending (inflation still applies). Example: gifts held at the annual gift-tax exclusion.',
+        bullets: [
+          'New Projections columns: Realized Gain and Total Outflow. A warning appears when a brokerage account’s cost basis looks wrong.',
+        ],
+      },
+      {
+        kind: 'feature',
+        title: 'Optimize for Robustness removed',
+        text: 'The Monte Carlo page no longer has the "Optimize for Robustness" step. It never raised the chance of success by a meaningful amount and took a minute or more to run. The rest of the page works as before.',
+        bullets: [
+          'To raise your chance of success, change your spending, your retirement age, or your stock and bond mix.',
+        ],
+      },
+      {
+        kind: 'cosmetic',
+        title: 'Clearer explanations',
+        text: 'The decision trace and tax notes are more precise:',
+        bullets: [
+          'The decision trace quotes tax ceilings for your filing status. Before, a single filer saw married-filing-jointly figures.',
+          'Roth conversion notes say who set the amount: you, the optimizer, or the conversion mode.',
+          'Bracket wording now says "federal tax bracket" and notes that Social Security taxation can push the real marginal rate higher. Tax Drag lines read "Federal / State Bracket Rate".',
+        ],
+      },
+      {
+        kind: 'fix',
+        title: 'Two tax calculations corrected',
+        text: 'Two errors fixed. Press Optimize again to get a plan tuned to the corrected rules.',
+        bullets: [
+          'Capital gains: when your ordinary income is below the standard deduction, the unused deduction now lowers your taxable gains. Before, federal tax was too high in those years.',
+          'ACA subsidies: the 400% income cliff now uses the correct poverty guidelines, so it sits about $2,000 lower ($84,600 for two).',
+        ],
+      },
+      {
+        kind: 'fix',
+        title: 'Stale-plan banner',
+        text: '"Re-optimize" now uses the goal you picked on Inputs, not the old result’s goal.',
+      },
+      {
+        kind: 'fix',
+        title: 'Optimizer Rationale for Earliest Retirement and Max Spending',
+        text: 'The "What it beat" table no longer shows the same amount on every row.',
+        bullets: [
+          'Alternatives that run out of money now say when, for example "runs out in 2076 (1 yr early)". Before, each showed the same negative amount. They are listed after the alternatives that stay funded, latest first.',
+          'The rationale now opens with the solved answer, such as "Earliest retirement: Alex at 56", and the table says every alternative was tested at that age or spending level.',
+        ],
+      },
+      {
+        kind: 'fix',
+        title: 'Custom blend conversions',
+        text: 'In "Set it myself", a custom blend’s conversion amounts are now the only Roth conversions. Before, a Manual conversion schedule entered earlier could still add conversions in years the blend left blank.',
+      },
+    ],
+  },
+  {
     version: '2.3.1',
     date: '2026-10-30',
     summary: 'A surviving spouse now gets the right Social Security benefit when the other spouse dies before claiming, and HSA contributions stop at the Social Security age you entered.',

@@ -46,6 +46,7 @@ export function optimizerView(saved: SavedPlan): Plan {
     withdrawalBracketCeiling: neutral.withdrawalBracketCeiling,
     conversion: o.optimizerDecidesConversions ? { ...neutral.conversion, optimize: true } : { ...o.conversion, optimize: false },
     payTaxFromBrokerage: o.payTaxFromBrokerage,
+    ...(o.allowEarlyWithdrawals != null ? { allowEarlyWithdrawals: o.allowEarlyWithdrawals } : {}),
     customPolicy: r ? { windows: r.policy.windows, source: 'optimizer', goal: r.goal } : undefined,
   };
 }
@@ -55,11 +56,13 @@ export function enginePlan(saved: SavedPlan): Plan {
   const s = saved.strategy;
   if (s.active === 'manual') {
     const m = s.manual;
+    // A custom blend owns conversions: its per-year amounts are the whole schedule. The mode is
+    // hidden while a blend exists, so it must not fill blend years left blank (or pre-retirement years).
     return {
       ...flatFacts(saved),
       withdrawalStrategy: m.preset,
       withdrawalBracketCeiling: m.withdrawalBracketCeiling,
-      conversion: { ...m.conversion, optimize: false },
+      conversion: { ...m.conversion, ...(m.customWindows ? { mode: 'off' as const } : {}), optimize: false },
       payTaxFromBrokerage: m.payTaxFromBrokerage,
       customPolicy: m.customWindows ? { windows: m.customWindows, source: 'manual' } : undefined,
     };
@@ -93,7 +96,18 @@ export function resultStatus(saved: SavedPlan): ResultStatus {
   const r = saved.strategy.result;
   if (!r) return 'none';
   if (r.inputKey !== savedOptimizerKey(saved)) return 'stale';
+  if (preCapBracketFill(r)) return 'stale';
   return r.goal === saved.strategy.optimizer.goal ? 'fresh' : 'stale';
+}
+
+/** A result saved before the bracket-fill cap (docs/conversion-cap/design.md D2, §8.1) whose projection
+ *  the cap changes: the mode owns conversions and some window in its age range carries no `convAmt`, so
+ *  the mode sizes that year. Results that pin `convAmt` on every such window project as before and stay
+ *  fresh. Read from the result, not the key, so no other plan's key moves. */
+function preCapBracketFill(r: OptimizerResult): boolean {
+  const c = r.settings.conversion;
+  if (r.capSized || c.mode !== 'bracket-fill' || (c.optimize ?? true)) return false;
+  return r.policy.windows.some((w) => w.convAmt == null && w.toAge >= c.startAge && w.fromAge <= c.endAge);
 }
 
 /** Status of what the charts show: the manual slot, or the optimizer result. */
@@ -113,9 +127,9 @@ function factsFromFlat(flat: Plan): Facts {
   const {
     withdrawalStrategy: _a, withdrawalBracketCeiling: _b, customPolicy: _c, conversionBaselinePolicy: _d,
     optimizedForGoal: _e, optimizedBy: _f, mcTuning: _g, solvedSpendingMultiplier: _h, conversion: _i,
-    payTaxFromBrokerage: _j, ...facts
+    payTaxFromBrokerage: _j, allowEarlyWithdrawals: _k, ...facts
   } = flat;
-  void [_a, _b, _c, _d, _e, _f, _g, _h, _i, _j];
+  void [_a, _b, _c, _d, _e, _f, _g, _h, _i, _j, _k];
   const { legacyTargetTaxAdjReal: _l, ...assumptions } = facts.assumptions;
   void _l;
   return { ...facts, assumptions };
@@ -128,9 +142,9 @@ export function applyResult(saved: SavedPlan, result: OptimizeResult): SavedPlan
   const flat = applyResultToPlan(optimizerView(saved), result);
   const s = saved.strategy;
   const cp = flat.customPolicy!;
-  const optimizer = result.conversionsDisabled
-    ? { ...s.optimizer, goal: result.goal, optimizerDecidesConversions: false, conversion: { ...s.optimizer.conversion, mode: 'off' as const } }
-    : { ...s.optimizer, goal: result.goal };
+  // A no-conversion result (conversionsDisabled) keeps "Optimizer decides": the choice is still the
+  // optimizer's, and the result's frozen settings already turn conversions off.
+  const optimizer = { ...s.optimizer, goal: result.goal };
   const next: SavedPlan = {
     ...factsFromFlat(flat),
     strategy: {
@@ -145,6 +159,7 @@ export function applyResult(saved: SavedPlan, result: OptimizeResult): SavedPlan
         optimizedBy: 'optimizer',
         conversionBaseline: flat.conversionBaselinePolicy ? { windows: flat.conversionBaselinePolicy.windows } : undefined,
         solvedSpendingMultiplier: flat.solvedSpendingMultiplier,
+        capSized: true,
       },
     },
   };
@@ -189,6 +204,7 @@ export function fromFlat(flat: Plan, fresh: boolean): SavedPlan {
       conversion: { ...settings, manualSchedule: { ...settings.manualSchedule } },
       payTaxFromBrokerage: flat.payTaxFromBrokerage,
       legacyTargetTaxAdjReal: flat.assumptions.legacyTargetTaxAdjReal ?? 0,
+      ...(flat.allowEarlyWithdrawals != null ? { allowEarlyWithdrawals: flat.allowEarlyWithdrawals } : {}),
     },
   };
   const saved: SavedPlan = { ...factsFromFlat(flat), strategy };

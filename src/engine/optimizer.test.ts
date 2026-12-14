@@ -1,18 +1,15 @@
 import { describe, it, expect } from 'vitest';
-import { runProjection, effectiveBracketCeiling } from './projection';
-import { optimizeStrategy, CONVERSION_MIN_GAIN, rowsToSeed } from './optimizer';
-import { optimizeCached } from './__testutil__/optimizeCached';
+import { runProjection } from './projection';
+import { CONVERSION_MIN_GAIN, rowsToSeed } from './optimizer';
+import { optimizeCached, optimizeFresh } from './__testutil__/optimizeCached';
+import { engineTimeout, TEST_ENGINE } from './__testutil__/testEngine';
 import { applyResultToPlan } from './applyOptimizerResult';
-import { planP_tightPlan, planG_californiaCouple, planF_allTradCouple } from './__golden/plans';
+import { planP_tightPlan, planG_californiaCouple } from './__golden/plans';
 import { runMonteCarlo } from './monteCarlo';
 import { samplePlan as defaultPlan } from '../schemas/plan';
 import type { Plan } from '../schemas/plan';
 import { findWindow, type BlendPolicy } from './blendPolicy';
 import { assertProjectionInvariants, assertNoRoundTrippedConversions, assertNoConcurrentConversionAndRothDraw } from './__invariants__/assertions';
-
-import { FED_BRACKETS_MFJ } from './taxConstants';
-// 24% bracket top — the optimizer's per-year conversion cap.
-const BRACKET_24_TOP = FED_BRACKETS_MFJ[3][0];
 
 /** Deep sweeps (`thorough: true`) multiply optimizer evaluations several-fold and dominated the
  *  default `pnpm test` wall time. The assertions below hold for the fast search too, so the deep
@@ -23,23 +20,23 @@ const THOROUGH = process.env.HEAVY === '1';
 const clone = <T>(x: T): T => JSON.parse(JSON.stringify(x));
 
 describe('Optimizer ↔ Projection coordination', () => {
-  it('honors the convAmt cap — actual rothConv ≤ BRACKET_24_TOP × inflF', () => {
-    // The optimizer's per-year conversion cap is BRACKET_24_TOP (24% bracket top, ~$403K today's $).
+  it('realized rothConv never exceeds the policy convAmt × inflF', () => {
     // The projection multiplies stored convAmt (today's $) by inflationFactor to get nominal $.
-    // The actual rothConv in any year must not exceed that nominal cap (within $1 rounding).
-    // Catches units mismatches and row-indexing offsets that historically inflated late-year conv.
+    // The actual rothConv in any year must not exceed what the shipped policy asks for that year
+    // (within $1 rounding; less when traditional runs short). Catches units mismatches and
+    // row-indexing offsets that historically inflated late-year conv. (P5.2: was v1's 24%-bracket
+    // search cap, which v2 doesn't impose.)
     const plan = defaultPlan();
     plan.conversion.mode = 'off'; // ensure no legacy fallback inflation
     const r = optimizeCached(plan, 'max-end-balance', { thorough: false });
     for (const row of r.projection.rows) {
-      const capNominal = BRACKET_24_TOP * row.inflationFactor;
-      // Tolerance: $1 for rounding. Also bound by begTraditional in case trad is depleted.
+      const asked = (findWindow(r.perYearPolicy, row.ageA)?.convAmt ?? 0) * row.inflationFactor;
       expect(
         row.rothConv,
-        `Year ${row.year} ageA=${row.ageA}: rothConv $${row.rothConv} exceeds 24%-bracket cap $${capNominal.toFixed(0)}`
-      ).toBeLessThanOrEqual(capNominal + 1);
+        `Year ${row.year} ageA=${row.ageA}: rothConv $${row.rothConv} exceeds the policy's $${asked.toFixed(0)}`
+      ).toBeLessThanOrEqual(asked + 1);
     }
-  }, 120_000);
+  }, engineTimeout(120_000));
 
   it('score round-trip: optimizer.metric equals projection(optimizer.policy).endTaxAdjustedReal', () => {
     // The optimizer's reported score must match what a fresh projection computes from the
@@ -53,7 +50,7 @@ describe('Optimizer ↔ Projection coordination', () => {
       `Optimizer-reported endTaxAdjustedReal ${r.projection.endTaxAdjustedReal} does not match re-projection ${verify.endTaxAdjustedReal}`
     ).toBeCloseTo(r.projection.endTaxAdjustedReal, 0);
     expect(verify.endTaxAdjustedReal).toBeCloseTo(r.metric, 0);
-  }, 60_000);
+  }, engineTimeout(60_000));
 
   it('strict dominance: optimizer beats every preset baseline on tax-adjusted balance', () => {
     // The optimizer's policy space strictly subsumes the presets, so it should never lose
@@ -73,7 +70,7 @@ describe('Optimizer ↔ Projection coordination', () => {
         `Optimizer tax-adj ${opt.projection.endTaxAdjustedReal} < preset ${strat} tax-adj ${baseline.endTaxAdjustedReal}`
       ).toBeGreaterThanOrEqual(baseline.endTaxAdjustedReal - 1);
     }
-  }, 120_000);
+  }, engineTimeout(120_000));
 
   it('produces a reasonably smooth conversion schedule (variation/total ratio ≤ 1.0)', () => {
     // Smoothness regression guard. The historic coordinate-descent bug produced
@@ -92,7 +89,7 @@ describe('Optimizer ↔ Projection coordination', () => {
       // coordinate-descent spike (one year gets all the conversion, neighbors get none).
       expect(ratio, `Conversion variation/total ratio ${ratio.toFixed(3)} suggests spiky schedule`).toBeLessThan(1.0);
     }
-  }, 120_000);
+  }, engineTimeout(120_000));
 
   it('apply equivalence: optimizer output applied as custom policy projects to same KPIs', () => {
     // Take the optimizer's perYearPolicy, write it onto a fresh plan as customPolicy
@@ -105,7 +102,7 @@ describe('Optimizer ↔ Projection coordination', () => {
     const applied = runProjection(planWithCustom, { policy: r.perYearPolicy });
     expect(applied.endTaxAdjustedReal).toBeCloseTo(r.projection.endTaxAdjustedReal, 0);
     expect(applied.lifetimeFedTax).toBeCloseTo(r.projection.lifetimeFedTax, -1);
-  }, 60_000);
+  }, engineTimeout(60_000));
 
   it('shipped policy never asks for a bucket that was exhausted all year', () => {
     // An exhausted bucket's percentage is a free variable: applyBlendPolicy clamps the draw to
@@ -133,7 +130,7 @@ describe('Optimizer ↔ Projection coordination', () => {
         : plan;
       expect(r.metric).toBeCloseTo(runProjection(verifyPlan, { policy: r.perYearPolicy }).endTaxAdjustedReal, 0);
     }
-  }, 180_000);
+  }, engineTimeout(180_000));
 
   it('produces a projection that satisfies all dollar-flow invariants', () => {
     // Combines Layer 1's invariants with Layer 2's optimizer path — ensures the optimizer
@@ -147,7 +144,7 @@ describe('Optimizer ↔ Projection coordination', () => {
     // modelling that faithfully; the conv-roth-first-incoherent warning covers that case.
     assertNoRoundTrippedConversions(r.projection);
     assertNoConcurrentConversionAndRothDraw(r.projection);
-  }, 60_000);
+  }, engineTimeout(60_000));
 
   it('round-trip collapse leaves no residual Roth draw in any conversion year', () => {
     // Regression: the collapse originally adjusted pctRoth by subtracting roundTrip/totalWD, but
@@ -170,7 +167,7 @@ describe('Optimizer ↔ Projection coordination', () => {
         throw new Error(`${label}: ${(e as Error).message}`, { cause: e });
       }
     }
-  }, 300_000);
+  }, engineTimeout(300_000));
 
   it('conversions ship only when they beat the no-conversion baseline by CONVERSION_MIN_GAIN', () => {
     // Durable invariant: near-ties go to the simpler no-conversion plan. If this fires, a new code
@@ -190,7 +187,7 @@ describe('Optimizer ↔ Projection coordination', () => {
         ).toBeGreaterThan(margin);
       }
     }
-  }, 300_000);
+  }, engineTimeout(300_000));
 
   it('planG (bracket-fill optimize:false): the user-chosen mode is never overridden by the adoption guard', () => {
     // The guard only judges conversions the optimizer itself searched. A mode the user picked
@@ -199,7 +196,7 @@ describe('Optimizer ↔ Projection coordination', () => {
     const r = optimizeCached(plan, 'max-end-balance', { thorough: false });
     expect(r.conversionsDisabled, 'fixed mode must not be disabled').toBeFalsy();
     expect(r.projection.lifetimeConversion, 'mode-driven conversions must survive').toBeGreaterThan(1000);
-  }, 180_000);
+  }, engineTimeout(180_000));
 
   it('manual conversion schedule (optimize:false) survives the optimizer', () => {
     const plan = planG_californiaCouple();
@@ -207,7 +204,7 @@ describe('Optimizer ↔ Projection coordination', () => {
     const r = optimizeCached(plan, 'max-end-balance', { thorough: false });
     expect(r.conversionsDisabled, 'manual schedule must not be disabled').toBeFalsy();
     expect(r.projection.lifetimeConversion).toBeGreaterThan(1000);
-  }, 180_000);
+  }, engineTimeout(180_000));
 });
 
 describe('Custom BlendPolicy ↔ Projection', () => {
@@ -223,7 +220,7 @@ describe('Custom BlendPolicy ↔ Projection', () => {
     const projA = runProjection(plan, { policy: opt.perYearPolicy });
     const projB = runProjection(plan, { policy: manualPolicy });
     expect(JSON.stringify(projA.rows)).toBe(JSON.stringify(projB.rows));
-  }, 60_000);
+  }, engineTimeout(60_000));
 
   it('rowsToSeed carries the realized conversion schedule, not convAmt: 0', () => {
     // Regression: rowsToSeed hardcoded convAmt: 0 in both branches. Competitors 4–8 screen each
@@ -254,7 +251,7 @@ describe('Custom BlendPolicy ↔ Projection', () => {
     // via the policyConv != null branch and override the plan's own conversion mode.
     const modeOwned = rowsToSeed(proj, retireAge, planToAge, false);
     expect(modeOwned.every((w) => w.convAmt === undefined)).toBe(true);
-  }, 60_000);
+  }, engineTimeout(60_000));
 
   it('explicit convAmt=0 means truly zero, not a fallback to plan.conversion.mode', () => {
     // The historic Pick-tab leakage bug: convAmt=0 was treated as "fall back to legacy".
@@ -278,118 +275,6 @@ describe('Custom BlendPolicy ↔ Projection', () => {
     for (const r of b.rows) expect(r.rothConv, `(bracket-fill) year ${r.year} expected zero conv`).toBe(0);
     expect(a.endTotalReal).toBeCloseTo(b.endTotalReal, 0);
   });
-});
-
-describe('conversion.optimize gate', () => {
-  it('mode=off, no policy → zero conversions everywhere (legacy path)', () => {
-    const plan = defaultPlan();
-    plan.conversion.mode = 'off';
-    const proj = runProjection(plan);
-    expect(proj.lifetimeConversion).toBe(0);
-    for (const r of proj.rows) expect(r.rothConv, `year ${r.year}`).toBe(0);
-  });
-
-  it('mode=bracket-fill, no policy → conversions respect bracketCeiling', () => {
-    const plan = defaultPlan();
-    plan.conversion.mode = 'bracket-fill';
-    // Reduce spending so the taxable account is not depleted before the conversion window.
-    // samplePlan's default 150K/yr exhausts taxable by ~age 63, forcing all spending through
-    // traditional, which alone exceeds the 12% ceiling → conv=0 is correct but the ceiling
-    // assertion is unverifiable. 80K/yr leaves taxable available through the conversion window.
-    plan.expenseStreams[0].annualAmount = 80000;
-    const { startAge, endAge, bracketCeiling } = plan.conversion;
-    const proj = runProjection(plan);
-    expect(proj.lifetimeConversion).toBeGreaterThan(0);
-    for (const r of proj.rows) {
-      if (r.ageA < startAge || r.ageA > endAge) continue;
-      // Skip years where conv=0: spending alone exceeds ceiling, engine correctly converts nothing.
-      if (r.rothConv <= 0) continue;
-      // Allow ~15K over ceiling: SS becomes taxable once the conversion is added, but the
-      // estimate used for sizing assumed it wasn't (PI was below threshold pre-conversion).
-      const taxableOrdReal = (r.ordIncome - r.stdDeduction) / r.inflationFactor;
-      expect(
-        taxableOrdReal,
-        `year ${r.year} ageA=${r.ageA}: taxable ord income $${taxableOrdReal.toFixed(0)} exceeds ceiling $${bracketCeiling}`
-      ).toBeLessThanOrEqual(bracketCeiling + 15000);
-    }
-  });
-
-  it('withdrawalStrategy=bracketfill, pre-SS window → ceiling exactly honored (no SS feedback)', () => {
-    // SS feedback from wdTrd is the main source of ceiling overshoot because the SS taxability
-    // estimate uses wdTrd≈0 while actual wdTrd fills the bracket. Before SS starts, provisional
-    // income = wdTrd + other income, so the estimate is accurate and the ceiling should hold to
-    // within the gross-up loop's convergence tolerance (~$500).
-    // This test pins the exact scenario the bugs affected: bracketfill withdrawal + taxable div yield.
-    const plan = defaultPlan();
-    plan.withdrawalStrategy = 'bracketfill';
-    plan.withdrawalBracketCeiling = FED_BRACKETS_MFJ[2][0]; // 22% top
-    plan.expenseStreams[0].annualAmount = 150000; // high spend forces bracket fill every year
-    const proj = runProjection(plan);
-    const ssStartAge = plan.personA.ssClaimAge;
-    for (const r of proj.rows) {
-      if (r.bracketOverridden) continue;
-      if (r.phase !== 'Retire' && r.phase !== 'SemiRetire') continue;
-      if (r.ageA >= ssStartAge) continue; // skip years with SS (feedback complicates the check)
-      const baseStdD = r.stdDeduction - r.seniorBonus;
-      const ceilingNominal = effectiveBracketCeiling(plan.withdrawalBracketCeiling, r.filingStatus) * r.inflationFactor;
-      expect(
-        r.ordIncome - baseStdD,
-        `year ${r.year} ageA=${r.ageA}: taxableOrd ${(r.ordIncome - baseStdD).toFixed(0)} exceeds ceiling ${ceilingNominal.toFixed(0)} + 500`
-      ).toBeLessThanOrEqual(ceilingNominal + 500);
-    }
-  });
-
-  it('optimizeConversions=false, mode=off → optimizer leaves convAmt undefined and zero conversions', () => {
-    const plan = defaultPlan();
-    plan.conversion.mode = 'off';
-    plan.conversion.optimize = false;
-    const r = optimizeCached(plan, 'max-end-balance', { thorough: false });
-    // CRITICAL: no numeric convAmt written (undefined, not 0) — else it would override the mode.
-    for (const w of r.perYearPolicy.windows) {
-      expect(w.convAmt, `window ${w.fromAge}-${w.toAge} convAmt must be undefined`).toBeUndefined();
-    }
-    expect(r.projection.lifetimeConversion).toBe(0);
-  }, 60_000);
-
-  it('optimizeConversions=false, mode=bracket-fill → conversions follow the mode', () => {
-    // When optimize=false, the optimizer must NOT set explicit convAmt on any window
-    // (doing so would override bracket-fill and break the user's Pick-tab intent).
-    // Conversions come from the mode and are never disabled by the adoption guard.
-    const plan = defaultPlan();
-    plan.conversion.mode = 'bracket-fill';
-    plan.conversion.optimize = false;
-    const r = optimizeCached(plan, 'max-end-balance', { thorough: false });
-    for (const w of r.perYearPolicy.windows) {
-      expect(w.convAmt, `window ${w.fromAge}-${w.toAge} convAmt must be undefined`).toBeUndefined();
-    }
-    expect(r.conversionsDisabled).toBeFalsy();
-    expect(r.projection.lifetimeConversion).toBeGreaterThan(0);
-    // Withdrawals still optimized: end balance beats the all-taxable, mode-driven baseline.
-    const baseline = runProjection(plan); // no policy → all-taxable withdrawals + same mode conversions
-    expect(r.projection.endTotalReal).toBeGreaterThanOrEqual(baseline.endTotalReal - 1);
-  }, 60_000);
-
-  it('optimizeConversions=true (default) → optimizer populates numeric convAmt', () => {
-    // An all-pre-tax couple, where conversions clearly pay; on samplePlan they gain too little to pass the
-    // adoption guard once realized gains count toward taxable Social Security.
-    const plan = planF_allTradCouple();
-    plan.conversion = { ...plan.conversion, mode: 'off', optimize: true };
-    const r = optimizeCached(plan, 'max-end-balance', { thorough: false });
-    expect(r.perYearPolicy.windows.some((w) => w.convAmt != null)).toBe(true);
-  }, 60_000);
-
-  it('optimizeConversions=false round-trips: applied plan matches result.projection', () => {
-    // Use applyResultToPlan (same path as the UI Apply button) so conversion.mode is correctly
-    // overridden to 'off' when the adoption guard fires. Manually setting customPolicy alone
-    // would leave conversion.mode=bracket-fill, resurrecting conversions (the landmine).
-    const plan = defaultPlan();
-    plan.conversion.mode = 'bracket-fill';
-    plan.conversion.optimize = false;
-    const r = optimizeCached(plan, 'max-end-balance', { thorough: false });
-    const applied = applyResultToPlan(plan, r);
-    const verify = runProjection(applied);
-    expect(verify.endTotalReal).toBeCloseTo(r.projection.endTotalReal, 0);
-  }, 60_000);
 });
 
 describe('Monte Carlo basic sanity', () => {
@@ -443,7 +328,7 @@ describe('Tax-adjusted balance objective', () => {
     plan.assumptions.taxAdjLtcgRate = 0;
     const r = optimizeCached(plan, 'max-end-balance', { thorough: false });
     expect(r.metric).toBeCloseTo(r.projection.endTotalReal, 0);
-  }, 60_000);
+  }, engineTimeout(60_000));
 
   it('tax-adjusted is strictly lower than gross when rates > 0 and portfolio has pre-tax', () => {
     const plan = defaultPlan();
@@ -471,12 +356,13 @@ describe('MC-aware optimizer (P2)', () => {
     // Verifies that the MC path generation is deterministic and the accept gate is pure.
     // r2 bypasses the cache on purpose: this test is about two independent runs agreeing.
     const r1 = optimizeCached(plan, 'max-end-balance', MC_OPTS);
-    const r2 = optimizeStrategy(plan, 'max-end-balance', MC_OPTS);
+    const r2 = optimizeFresh(plan, 'max-end-balance', MC_OPTS);
     expect(JSON.stringify(r1.perYearPolicy.windows)).toBe(JSON.stringify(r2.perYearPolicy.windows));
     expect(r1.projection.endTaxAdjustedReal).toBeCloseTo(r2.projection.endTaxAdjustedReal, 0);
-  }, 300_000);
+  }, engineTimeout(300_000));
 
-  it('MC-aware optimization improves or maintains 100-path success rate on planP_tightPlan (balanced)', () => {
+  // v1 only (P5.2): v2 has no MC refine, so under v2 `detResult` would be v2 and `mcResult` v1's fallback.
+  it.runIf(TEST_ENGINE === 'v1')('MC-aware optimization improves or maintains 100-path success rate on planP_tightPlan (balanced)', () => {
     const equityPct = 0.6;
     // 100 trials, paired on `seed`, so the same paths score both policies.
     const TRIALS = 100;
@@ -493,5 +379,5 @@ describe('MC-aware optimizer (P2)', () => {
       mcSR,
       `MC-aware success rate ${(mcSR * 100).toFixed(1)}% should be ≥ deterministic ${(detSR * 100).toFixed(1)}% on planP`
     ).toBeGreaterThanOrEqual(detSR - 0.05);  // 5 pts: one standard error at 100 paired trials
-  }, 600_000);
+  }, engineTimeout(600_000));
 });

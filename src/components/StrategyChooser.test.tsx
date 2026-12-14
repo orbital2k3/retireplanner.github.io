@@ -1,6 +1,6 @@
 /** @vitest-environment jsdom */
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { render, screen, fireEvent, cleanup, within } from '@testing-library/react';
+import { render, screen, fireEvent, cleanup, within, act } from '@testing-library/react';
 import type { SavedPlan } from '../schemas/savedPlan';
 import { MANUAL_WINDOW } from '../engine/__testutil__/strategyPlans';
 
@@ -11,7 +11,7 @@ Object.defineProperty(globalThis, 'localStorage', {
   value: { getItem: (k: string) => mem.get(k) ?? null, setItem: (k: string, v: string) => { mem.set(k, v); }, removeItem: (k: string) => { mem.delete(k); }, clear: () => mem.clear() },
 });
 
-const runOptimizer = vi.fn(async () => ({ kind: 'applied' }));
+const runOptimizer = vi.fn<(args?: { onProgress?: (frac: number, message?: string) => void }) => Promise<{ kind: string }>>(async () => ({ kind: 'applied' }));
 vi.mock('../store/strategyActions', async (importActual) => ({ ...(await importActual<object>()), runOptimizer }));
 vi.mock('./strategy/StrategyCustomizeSheet', () => ({ default: () => null }));
 
@@ -120,14 +120,29 @@ describe('§6.7 StrategyChooser: every control saves to its own slot', () => {
   it('P8 pay-tax-from-brokerage saves to the slot of the open tab', () => {
     setup('fresh');
     const before = saved().strategy.optimizer.payTaxFromBrokerage;
-    fireEvent.click(screen.getByRole('checkbox'));
+    const payTax = () => screen.getByRole('checkbox', { name: /Pay IRA withdrawal taxes/ });
+    fireEvent.click(payTax());
     expect(saved().strategy.optimizer.payTaxFromBrokerage).toBe(!before);
     expect(planStatus(saved())).toBe('stale');
     tab('manual');
     const manualBefore = saved().strategy.manual.payTaxFromBrokerage;
-    fireEvent.click(screen.getByRole('checkbox'));
+    fireEvent.click(payTax());
     expect(saved().strategy.manual.payTaxFromBrokerage).toBe(!manualBefore);
     expect(saved().strategy.optimizer.payTaxFromBrokerage).toBe(!before);
+  });
+
+  it('P7.0 allow early withdrawals: an optimizer setting, unchecked stored as absent, not on Set it myself', () => {
+    setup('fresh');
+    tab('optimize');
+    const box = () => screen.getByRole('checkbox', { name: /Allow withdrawals before 59½/ });
+    expect((box() as HTMLInputElement).checked).toBe(false);
+    fireEvent.click(box());
+    expect(saved().strategy.optimizer.allowEarlyWithdrawals).toBe(true);
+    expect(resultStatus(saved())).toBe('stale');
+    fireEvent.click(box());
+    expect('allowEarlyWithdrawals' in saved().strategy.optimizer && saved().strategy.optimizer.allowEarlyWithdrawals !== undefined).toBe(false);
+    tab('manual');
+    expect(screen.queryByRole('checkbox', { name: /Allow withdrawals before 59½/ })).toBeNull();
   });
 
   it('a strategy edit drops a result still waiting for Apply', () => {
@@ -174,6 +189,24 @@ describe('§6.7 StrategyChooser: every control saves to its own slot', () => {
     fireEvent.click(reopt());
     expect(runOptimizer).toHaveBeenCalledWith(expect.objectContaining({ plan: saved() }));
     expect(saved().strategy.optimizer.goal).toBe('min-retirement-age');
+  });
+
+  it('Re-optimize shows the optimizer\'s progress on the button, and its step under it, while it runs', async () => {
+    let finish!: () => void;
+    runOptimizer.mockImplementationOnce(async (args) => {
+      args?.onProgress?.(0.42, 'Solving the tax model…');
+      await new Promise<void>((resolve) => { finish = resolve; });
+      return { kind: 'applied' };
+    });
+    setup('none');
+    tab('optimize');
+    fireEvent.click(reopt());
+    expect(reopt().textContent).toBe('Optimizing… 42%');
+    expect((reopt() as HTMLButtonElement).disabled).toBe(true);
+    expect(screen.getByText('Solving the tax model…')).toBeTruthy();
+    await act(async () => finish());
+    expect(reopt().textContent).toBe('↗ Re-optimize');
+    expect(screen.queryByText('Solving the tax model…')).toBeNull();
   });
 });
 

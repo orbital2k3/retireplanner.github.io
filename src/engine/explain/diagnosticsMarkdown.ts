@@ -24,8 +24,9 @@ export function buildDiagnosticsMarkdown(
   push('## Optimizer Diagnostics', '');
   push(
     `**Goal:** ${result.goalLabel}  `,
-    `**Result:** ${result.metricFormatted}  `,
-    `**Projections evaluated:** ${result.evaluations.toLocaleString()}`,
+    `**Result:** ${result.metricFormatted}${result.evaluations > 0 ? '  ' : ''}`,
+    // 0 = rebuilt from the saved plan (restoredOptimizeResult); the run's count was not stored.
+    ...(result.evaluations > 0 ? [`**Projections evaluated:** ${result.evaluations.toLocaleString()}`] : []),
     '',
   );
   push('### Objective definition');
@@ -99,13 +100,14 @@ export function buildDiagnosticsMarkdown(
     push('_(ledger unavailable)_');
   } else {
     push(`Chosen score: **${fmtM(trace.chosenScore)}** (today's $, tax-adjusted end balance)`);
+    if (trace.context) push(`_${trace.context}_`);
     push('');
     push('| Alternative | Adaptation | End Bal (tax-adj) | Fed Tax | Conversions | vs Chosen | Note |');
     push('|---|---|---|---|---|---|---|');
     for (const cf of trace.counterfactuals) {
       const isRunnerUp = cf.id === trace.runnerUpId;
       const label = isRunnerUp ? `${cf.label} ★` : cf.label;
-      const delta = cf.applicable ? fmtCompactWithSign(cf.delta) : '—';
+      const delta = cf.applicable ? (cf.runsOut ?? fmtCompactWithSign(cf.delta)) : '—';
       const endBal = cf.applicable ? fmtM(cf.score) : '—';
       const fedTax = cf.applicable ? fmtM(cf.lifetimeFedTaxReal) : '—';
       const convs = cf.applicable ? fmtM(cf.lifetimeConversionReal) : '—';

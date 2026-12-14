@@ -42,6 +42,8 @@ export const OptimizerStrategySchema = z.object({
   payTaxFromBrokerage: z.boolean().default(true),
   /** Minimum after-tax legacy for Max Spending, in today's dollars. 0 = unconstrained. */
   legacyTargetTaxAdjReal: z.number().nonnegative().default(0),
+  /** See Plan.allowEarlyWithdrawals. Absent === false. */
+  allowEarlyWithdrawals: z.boolean().optional(),
 });
 export type OptimizerStrategy = z.infer<typeof OptimizerStrategySchema>;
 
@@ -66,6 +68,9 @@ export const OptimizerResultSchema = z.object({
   conversionBaseline: PolicyWindowsSchema.optional(),
   /** Spending multiplier solved by a Max Spending run (drives the what-if slider default). */
   solvedSpendingMultiplier: z.number().optional(),
+  /** Made by an engine that sizes bracket-fill conversions inside the gross-up loop (v40,
+   *  docs/conversion-cap/design.md C1). Absent on older results; `resultStatus` reads it (D2). */
+  capSized: z.literal(true).optional(),
 });
 export type OptimizerResult = z.infer<typeof OptimizerResultSchema>;
 

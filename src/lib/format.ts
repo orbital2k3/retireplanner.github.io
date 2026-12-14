@@ -45,8 +45,23 @@ export const fmtPct = (n: number, digits = 1): string => {
   return (n * 100).toFixed(digits) + '%';
 };
 
+/** A cost per dollar: '29¢', or '$2.58' once it passes a dollar (a premium cliff). Negative shows as 0¢. */
+export const fmtPerDollar = (x: number): string => {
+  if (!isFinite(x)) return '—';
+  if (x >= 0.995) return '$' + x.toFixed(2);
+  return Math.max(0, Math.round(x * 100)) + '¢';
+};
+
 export const toReal = (nominal: number, inflationFactor: number): number => {
   return nominal / inflationFactor;
+};
+
+/** Rescale every whole-dollar amount (fmtUSD output) in engine prose by 1/divisor. Per-dollar
+ *  rates from fmtPerDollar ('$2.58', '29¢') are left alone: they carry cents or no '$'. */
+export const deflateDollarsInText = (text: string, divisor: number): string => {
+  if (divisor === 1 || !isFinite(divisor) || divisor <= 0) return text;
+  return text.replace(/(-?)\$(\d{1,3}(?:,\d{3})*)(?![\d.,]*\d)/g, (_m, sign: string, digits: string) =>
+    sign + fmtUSD(Number(digits.replace(/,/g, '')) / divisor));
 };
 
 /** Signed percentage-points delta: '+3 pts' / '-1.5 pts' / '0 pts'. */

@@ -488,6 +488,23 @@ export function GuideContent() {
         gifts in cash.
       </Tip>
       <P>
+        <strong>Lock an amount.</strong> The padlock next to a row&apos;s amount keeps that amount
+        fixed when the app sets your total spending: the <strong>Max Sustainable Spending</strong>{' '}
+        goal and the What-If Bar&apos;s <strong>Spending</strong> slider. Those adjust only the
+        unlocked rows to reach the new total; locked rows keep their amounts. Inflation
+        still applies to a locked row, and nothing else treats it differently. Click the padlock again
+        to unlock. A gold, filled padlock means the row is locked.
+      </P>
+      <FieldTable rows={[
+        ["Unlocked (default)", "Scaled up or down with the rest of your spending when Max Spending or the Spending slider sets a new total.", "Food, travel, entertainment"],
+        ["Locked", "Keeps its amount. Only the unlocked rows are adjusted to reach the new total.", "Gifts at the annual gift-tax exclusion, a fixed mortgage payment, a pledged donation"],
+      ]} />
+      <Tip>
+        When rows are locked, the Max Spending goal card shows how many rows it adjusts and the locked
+        total, and the Spending slider&apos;s label shows the locked total. If every row is locked,
+        Max Spending has nothing to adjust and can&apos;t be selected until you unlock one.
+      </Tip>
+      <P>
         This lets you model things like a mortgage that ends at age 72 with 0% inflation, or
         travel spending that tapers off in your late 70s, or healthcare that inflates faster than
         the rest of your budget.
@@ -700,6 +717,23 @@ export function GuideContent() {
         with inflation.
       </Tip>
 
+      <H3>Withdrawals before 59½</H3>
+      <P>
+        Money taken from a pre-tax account (IRA, 401(k)) before age 59½ costs a 10% penalty on top of income tax.
+        The tool checks each person on their own exact 59½, by birth month. With one spouse past 59½, pre-tax money
+        comes out of that spouse's account first, so only the part the younger spouse has to supply is penalized.
+        Inherited IRAs, Roth conversions and required distributions never carry the penalty. Exceptions such as
+        the rule of 55 or substantially equal payments are not modeled.
+      </P>
+      <FieldTable rows={[
+        ["Allow withdrawals before 59½", "In Optimization Goal (Optimize for me), shown while someone is under 59½. Off (the default): the optimizer pays for those years from brokerage and Roth only. On: it may take pre-tax money early when the plan comes out ahead after the penalty. Your own strategy (Set it myself) is never blocked; the penalty is shown and a warning names the years.", "Off"],
+        ["Roth contributions (optional)", "Under the Roth balance, for someone under 59½. What you paid into your Roth yourself plus conversions more than 5 years old: these come out penalty-free before 59½, growth does not. Left blank, every Roth withdrawal before 59½ counts as contributions (no penalty). A note appears when the plan takes Roth money early and nothing is entered.", "$85,000"],
+      ]} />
+      <Tip>
+        The penalty shows in the Early WD Penalty column on Projections, in all-in taxes on the Dashboard, and as its
+        own bar in the cash-flow charts.
+      </Tip>
+
       <H3>TIPS ladder</H3>
       <P>
         A TIPS ladder is a set of Treasury inflation-protected bonds held to maturity. Each rung is one bond. A rung
@@ -771,7 +805,7 @@ export function GuideContent() {
       <H3>What would you like to optimize for?</H3>
       <FieldTable rows={[
         ["Max End Balance", "Finds the plan that leaves the largest portfolio at your Plan Through Age. Good if your priority is leaving a legacy, or if you want the maximum safety cushion.", ""],
-        ["Max Sustainable Spending", "Finds the highest annual spending level your plan can support without running dry. Optionally set a legacy target (after tax) to constrain spending — the optimizer ensures the ending after-tax balance meets your floor. Good for understanding your upper spending limit and planning for heirs.", ""],
+        ["Max Sustainable Spending", "Finds the highest annual spending level your plan can support without running dry. Optionally set a legacy target (after tax) to constrain spending — the optimizer ensures the ending after-tax balance meets your floor. Good for understanding your upper spending limit and planning for heirs. Expense rows you've locked keep their amounts; only the unlocked rows are scaled.", ""],
         ["Earliest Retirement Age", "Solves for the soonest you could retire while keeping the plan fully funded. Good for FIRE planning or exploring what is possible if you save more.", ""],
       ]} />
       <P>
@@ -962,7 +996,7 @@ export function GuideContent() {
         <li><strong>Retire age slider(s)</strong>: shift your (or your spouse&apos;s) retirement age earlier or later.</li>
         <li><strong>Return rate</strong>: test how the plan holds up if portfolio growth is lower than expected.</li>
         <li><strong>Inflation</strong>: see what happens if prices rise faster than your base assumption.</li>
-        <li><strong>Spending</strong>: scale all your expenses up or down by a percentage to find your spending floor or ceiling.</li>
+        <li><strong>Spending</strong>: scale your expenses up or down by a percentage to find your spending floor or ceiling. Locked expense rows keep their amounts.</li>
       </ul>
       <P>
         When the bar is active, a warning color and "Active" label remind you that what you see
@@ -1045,7 +1079,9 @@ export function GuideContent() {
 
       <H3>Key columns to watch</H3>
       <FieldTable rows={[
-        ["Net Spending", "What you actually get to spend after taxes. Compare this to your lifestyle cost to sense-check whether the plan is realistic.", "$85,000"],
+        ["Net Spend", "Your expense rows for the year, inflated. Taxes, IRMAA and ACA premiums are paid on top of it, not out of it. Compare it to your lifestyle cost to sense-check whether the plan is realistic.", "$85,000"],
+        ["Total Outflow", "Net Spend plus federal and state tax, IRMAA, NIIT, ACA premiums and any HSA or early-withdrawal penalty: everything the year pays out to live on. It matches the Cash Flow Sankey's spending, charity, medical, tax, ACA and penalty bars. (The Sankey's Net Spending bar leaves out giving and HSA-paid medical, which have their own bars.)", "$112,000"],
+        ["Realized Gain", "The capital gain in this year's brokerage withdrawals: the share of each dollar above its cost basis (1 − basis / balance). It is part of LTCG, with qualified dividends.", "$12,000"],
         ["End Total Balance", "Your combined portfolio value at the end of each year. Watch for it approaching zero prematurely.", "$950,000"],
         ["Roth Conversions", "Amount voluntarily moved from pre-tax to Roth this year. Head to Tax Planning to see whether the conversions are saving money overall.", "$40,000"],
         ["Effective Rate", "Federal tax as a percentage of income. A slowly rising rate is healthy. A sudden spike, usually in your mid-70s, signals RMDs forcing income into a higher bracket.", "14%"],
@@ -1163,38 +1199,7 @@ export function GuideContent() {
           Takes 1–2 seconds. Run this first to get a baseline, and again any time you change
           simulation settings.
         </li>
-        <li>
-          <strong>Optimize for Robustness</strong>: searches through many combinations of
-          your withdrawal order and Roth conversion amounts, scores each one across 32 simulated
-          market histories, and picks the strategy that holds up best. Takes about 20 seconds.
-          When it finds a strategy that beats your current one by more than a full percentage
-          point it shows you the comparison and lets you apply it. If the improvement is smaller
-          than that it says so plainly and nothing changes. This is a fine-tuning step, not a
-          fix for a plan that is fundamentally underfunded.
-        </li>
       </ul>
-      <Tip>
-        Run the standard simulation first to establish your baseline. Use Optimize for Robustness
-        only once you have a plan you broadly feel good about.
-      </Tip>
-
-      <H3>Robustness optimization: reading the result</H3>
-      <P>
-        When the run finishes, a compact strip appears inside the Optimize section showing one
-        of two outcomes:
-      </P>
-      <ul style={{ fontSize: 13, color: 'var(--text-secondary)', lineHeight: 1.9, paddingLeft: 20, margin: '0 0 12px' }}>
-        <li><strong>Found a better strategy (green)</strong>: the tuned strategy gains at least one full percentage point of success rate. The fan chart switches to a preview of it and a gold bar appears offering you two choices: <em>Apply to Plan</em> (saves the new strategy permanently) or <em>Discard</em> (reverts to your original).</li>
-        <li><strong>No meaningful gain (grey)</strong>: the optimizer could not beat your current strategy by more than a full percentage point. Nothing is offered. The strip explains which levers actually move this number — retirement age, spending, and your stock and bond mix.</li>
-      </ul>
-      <P>
-        One percentage point is the margin of error for 5,000 trials near an 85% success rate.
-        Anything smaller would be indistinguishable from random variation in the simulation itself.
-      </P>
-      <P>
-        Once applied, the Dashboard labels the plan <em>Monte Carlo tuned</em> so you can always
-        see where the saved strategy came from.
-      </P>
 
       <H3>Simulation settings</H3>
       <P>
@@ -1250,7 +1255,6 @@ export function GuideContent() {
         <li><strong>Reducing spending by 10%</strong> often moves the needle more than changing asset allocation or return assumptions.</li>
         <li><strong>Testing lower return assumptions</strong> shows how sensitive the plan is to market outcomes. If a 1% drop causes failure, build in more buffer before you retire.</li>
         <li><strong>Roth conversions</strong> will not dramatically shift success probability (they move tax timing, not total assets), but they can improve the 10th-percentile outcome by reducing tax drag when markets are already down.</li>
-        <li><strong>Optimize for Robustness</strong>: if you are at 85–92% and want to push higher without changing your retirement date or spending, run this to see if a different withdrawal order or Roth conversion schedule can add a percentage point or more.</li>
       </ul>
 
       {/* ── Section 9: Historical Sequences ─────────────────── */}

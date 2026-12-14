@@ -1,0 +1,718 @@
+{
+ "planF max-end-balance": {
+  "policy": {
+   "windows": [
+    {
+     "fromAge": 65,
+     "toAge": 74,
+     "pctTaxable": 0,
+     "pctTraditional": 1,
+     "pctRoth": 0,
+     "convAmt": "#undefined"
+    },
+    {
+     "fromAge": 75,
+     "toAge": 94,
+     "pctTaxable": 1,
+     "pctTraditional": 0,
+     "pctRoth": 0,
+     "convAmt": "#undefined"
+    }
+   ],
+   "source": "optimizer",
+   "goal": "max-end-balance"
+  },
+  "perYearPolicyHash": "a441ce2abdbf039f",
+  "metric": "6740290.489951065",
+  "evaluations": 9966,
+  "ranOut": false,
+  "conversionsDisabled": null,
+  "conversionBaselineMetric": "\"#undefined\"",
+  "solvedSpendingMultiplier": "\"#undefined\"",
+  "projection": {
+   "aggregates": {
+    "lifetimeFedTax": "3504967.320535593",
+    "lifetimeFedTaxReal": "1591435.878187723",
+    "lifetimeRMD": "13926756.875784656",
+    "lifetimeRMDReal": "6170115.57013027",
+    "lifetimeConversion": "0",
+    "lifetimeConversionReal": "0",
+    "endTotalNominal": "21604904.4705204",
+    "endTotalReal": "7850076.143304818",
+    "endTaxAdjustedNominal": "18550563.011181653",
+    "endTaxAdjustedReal": "6740290.489951065",
+    "yearsCovered": "42",
+    "lifetimeShortfallReal": "0",
+    "ranOut": "false",
+    "overrideEvents": "[]"
+   },
+   "rows": [
+    "a83f42cc72f0d04d",
+    "7e9717c255e86c4a",
+    "9cd1a53aeb788a90",
+    "2556fe8a7e91bd9e",
+    "4c92c831522006ab",
+    "f3d593ebb6eaae36",
+    "07bdfe9e064b4292",
+    "ee1fb7e300452f08",
+    "b809f67a17532b41",
+    "cd0529950a541e88",
+    "45f09aae6b3ce8b5",
+    "3388c31e1dca5617",
+    "34050984247b2f25",
+    "cde8965a73885fc9",
+    "c3acf09e5bc58195",
+    "c9f5611ca48194c3",
+    "78aa7190d6c672e2",
+    "8b263a25aa6246ba",
+    "43e53edf4c2a638a",
+    "6fbec806398ce16f",
+    "ac99e35df9a08aa6",
+    "73e41a4f2ef5b60f",
+    "85af0d9eb54ddfea",
+    "aa56c9cec42f1c83",
+    "5361ffc78acb7866",
+    "1c82442cbe23a0cd",
+    "059b754823f053bf",
+    "3c6870258e8455d1",
+    "021954c49acb9450",
+    "897ad3ddc9958ee6",
+    "950fbe2eabed71f7",
+    "19cc8589702b3aba",
+    "770a8863c57d259e",
+    "ce034ff2d6065c80",
+    "3a2bd26e78ee91c4",
+    "2657ba8f6c0fb852",
+    "7721e5ff715a9477",
+    "9bf8da4bd4285d8d",
+    "bb049c4cdc34db84",
+    "bf2372d64062c8ad",
+    "36391080a397e0b5",
+    "16023d4c6bbd5a65"
+   ]
+  }
+ },
+ "planG max-end-balance": {
+  "policy": {
+   "windows": [
+    {
+     "fromAge": 65,
+     "toAge": 65,
+     "pctTaxable": 0.5758419949854071,
+     "pctTraditional": 0,
+     "pctRoth": 0.4241580050145929,
+     "convAmt": "#undefined"
+    },
+    {
+     "fromAge": 66,
+     "toAge": 66,
+     "pctTaxable": 0.5701265795490073,
+     "pctTraditional": 0,
+     "pctRoth": 0.4298734204509927,
+     "convAmt": "#undefined"
+    },
+    {
+     "fromAge": 67,
+     "toAge": 67,
+     "pctTaxable": 0.5623904426600246,
+     "pctTraditional": 0,
+     "pctRoth": 0.43760955733997536,
+     "convAmt": "#undefined"
+    },
+    {
+     "fromAge": 68,
+     "toAge": 68,
+     "pctTaxable": 0.5575926489624926,
+     "pctTraditional": 0,
+     "pctRoth": 0.44240735103750745,
+     "convAmt": "#undefined"
+    },
+    {
+     "fromAge": 69,
+     "toAge": 69,
+     "pctTaxable": 0,
+     "pctTraditional": 0.7505098735993099,
+     "pctRoth": 0.2494901264006902,
+     "convAmt": "#undefined"
+    },
+    {
+     "fromAge": 70,
+     "toAge": 70,
+     "pctTaxable": 0,
+     "pctTraditional": 0.743,
+     "pctRoth": 0.257,
+     "convAmt": "#undefined"
+    },
+    {
+     "fromAge": 71,
+     "toAge": 71,
+     "pctTaxable": 0,
+     "pctTraditional": 0.7356193150677726,
+     "pctRoth": 0.2643806849322275,
+     "convAmt": "#undefined"
+    },
+    {
+     "fromAge": 72,
+     "toAge": 72,
+     "pctTaxable": 0,
+     "pctTraditional": 0.7281697813595432,
+     "pctRoth": 0.27183021864045676,
+     "convAmt": "#undefined"
+    },
+    {
+     "fromAge": 73,
+     "toAge": 73,
+     "pctTaxable": 0,
+     "pctTraditional": 0.7207192606510738,
+     "pctRoth": 0.2792807393489261,
+     "convAmt": "#undefined"
+    },
+    {
+     "fromAge": 74,
+     "toAge": 74,
+     "pctTaxable": 0,
+     "pctTraditional": 0.7133,
+     "pctRoth": 0.2867,
+     "convAmt": "#undefined"
+    },
+    {
+     "fromAge": 75,
+     "toAge": 75,
+     "pctTaxable": 0,
+     "pctTraditional": 0.2563,
+     "pctRoth": 0.7437,
+     "convAmt": "#undefined"
+    },
+    {
+     "fromAge": 76,
+     "toAge": 76,
+     "pctTaxable": 0,
+     "pctTraditional": 0.2107,
+     "pctRoth": 0.7893,
+     "convAmt": "#undefined"
+    },
+    {
+     "fromAge": 77,
+     "toAge": 77,
+     "pctTaxable": 0,
+     "pctTraditional": 0.0052,
+     "pctRoth": 0.9948,
+     "convAmt": "#undefined"
+    },
+    {
+     "fromAge": 78,
+     "toAge": 81,
+     "pctTaxable": 0,
+     "pctTraditional": 0.167,
+     "pctRoth": 0.833,
+     "convAmt": "#undefined"
+    },
+    {
+     "fromAge": 82,
+     "toAge": 90,
+     "pctTaxable": 1,
+     "pctTraditional": 0,
+     "pctRoth": 0,
+     "convAmt": "#undefined"
+    },
+    {
+     "fromAge": 91,
+     "toAge": 94,
+     "pctTaxable": 0,
+     "pctTraditional": 0,
+     "pctRoth": 1,
+     "convAmt": "#undefined"
+    }
+   ],
+   "source": "optimizer",
+   "goal": "max-end-balance"
+  },
+  "perYearPolicyHash": "c0c68bf878abe2f3",
+  "metric": "6138452.531114158",
+  "evaluations": 92412,
+  "ranOut": false,
+  "conversionsDisabled": null,
+  "conversionBaselineMetric": "6140083.421422391",
+  "solvedSpendingMultiplier": "\"#undefined\"",
+  "projection": {
+   "aggregates": {
+    "lifetimeFedTax": "1351508.926018256",
+    "lifetimeFedTaxReal": "620157.7934393905",
+    "lifetimeRMD": "6183379.253931021",
+    "lifetimeRMDReal": "2736835.3657649243",
+    "lifetimeConversion": "303337.7954514229",
+    "lifetimeConversionReal": "218248.80887632724",
+    "endTotalNominal": "19287640.781986013",
+    "endTotalReal": "7008105.449848096",
+    "endTaxAdjustedNominal": "16894190.337842163",
+    "endTaxAdjustedReal": "6138452.531114158",
+    "yearsCovered": "42",
+    "lifetimeShortfallReal": "0",
+    "ranOut": "false",
+    "overrideEvents": "[]"
+   },
+   "rows": [
+    "16a5c55b1fc26947",
+    "5a3c1f84b9a16e8c",
+    "c6c9aa9c5d82dd7a",
+    "770314f1627564b8",
+    "810f58c5eb656e4a",
+    "53007b742336eac8",
+    "9735c52ae81cd0e0",
+    "b67914e678fe24fd",
+    "9ea822b2aa5cf2a9",
+    "44008b36247b5dac",
+    "7d3cd65a15f5d810",
+    "4cfcac19249d03a2",
+    "e3fe9601b41d2eee",
+    "f5c76d7f748b6e9b",
+    "d8ff5e4f2f7b8bf9",
+    "e60f49b570fe98c9",
+    "8f8e119d4398b9d3",
+    "320de229dacea385",
+    "9ee160193fd63cf4",
+    "b7870534a031b963",
+    "9dfeb38ea2eda227",
+    "4a3b75a2ba7b1829",
+    "86f3ac7b13b55736",
+    "d112062763ca7adf",
+    "d9c8d01987dba4eb",
+    "7b26dd0c2ef06bf6",
+    "5b916d7229120a6a",
+    "246d11d186858a0d",
+    "be9983fdfa172d9d",
+    "d49030f98e4cf2ac",
+    "1c788526a2ca7ec6",
+    "1debdee898c7215b",
+    "69600847d91850ad",
+    "5b64cf6cb792d197",
+    "03493b6f15ed8dd3",
+    "eff5df8b14fad2b3",
+    "50d0f54715804e6b",
+    "b0097340ef63803a",
+    "fab6f2f6a38c661b",
+    "b58d58c94360b0df",
+    "031a1da8978b4051",
+    "733338d0c3ee4f12"
+   ]
+  }
+ },
+ "planP max-end-balance": {
+  "policy": {
+   "windows": [
+    {
+     "fromAge": 62,
+     "toAge": 64,
+     "pctTaxable": 1,
+     "pctTraditional": 0,
+     "pctRoth": 0,
+     "convAmt": "#undefined"
+    },
+    {
+     "fromAge": 65,
+     "toAge": 95,
+     "pctTaxable": 0,
+     "pctTraditional": 1,
+     "pctRoth": 0,
+     "convAmt": "#undefined"
+    }
+   ],
+   "source": "optimizer",
+   "goal": "max-end-balance"
+  },
+  "perYearPolicyHash": "14bb1e568ac8e58d",
+  "metric": "0",
+  "evaluations": 41631,
+  "ranOut": true,
+  "conversionsDisabled": null,
+  "conversionBaselineMetric": "\"#undefined\"",
+  "solvedSpendingMultiplier": "\"#undefined\"",
+  "projection": {
+   "aggregates": {
+    "lifetimeFedTax": "163299.1865056295",
+    "lifetimeFedTaxReal": "123431.55240175052",
+    "lifetimeRMD": "788.6153339897576",
+    "lifetimeRMDReal": "518.274099431292",
+    "lifetimeConversion": "0",
+    "lifetimeConversionReal": "0",
+    "endTotalNominal": "0",
+    "endTotalReal": "0",
+    "endTaxAdjustedNominal": "0",
+    "endTaxAdjustedReal": "0",
+    "yearsCovered": "38",
+    "lifetimeShortfallReal": "1474177.0122233657",
+    "ranOut": "true",
+    "overrideEvents": "[]"
+   },
+   "rows": [
+    "a39f3e4a98444625",
+    "575d1d8d7a61409e",
+    "a2032c6241e4108e",
+    "ad796d9babe81094",
+    "939c81d0f8606174",
+    "d99ed82788e9cb93",
+    "62f03e96479292fb",
+    "678388d751b34148",
+    "62db2006aaf593b4",
+    "88a6fb01dc8f4e44",
+    "5d6ceb198bf44b69",
+    "c7b2669cb435a316",
+    "4f85193acc49d4a1",
+    "80de0a93ffcf1201",
+    "7070a974aefea210",
+    "087e1a8fc1444c86",
+    "bdc5d8e8f337ab40",
+    "c5f4cc451cc4578b",
+    "15df5ac336371b8d",
+    "b0a7330d12a7ce2f",
+    "f1a678b7cc85833c",
+    "987a2b44b6b9790d",
+    "23a113ef162da012",
+    "2e94a4540c5cbaa5",
+    "3f0307226a8b0b19",
+    "a888d13da44ac55e",
+    "cf01577ffbd51bd6",
+    "2dd9b6641bc77dc7",
+    "1022b5012170d4de",
+    "8629ede5fe61d4f3",
+    "9f32272be9808033",
+    "d5af698fef53d038",
+    "b0b238ea3e5ef296",
+    "977d64fed384a0d4",
+    "5244c9025e60935e",
+    "99b3fde5333f0ee1",
+    "28c7aa9a0e3fe05d",
+    "830d8886714cd76f"
+   ]
+  }
+ },
+ "planP max-sustainable-spending": {
+  "policy": {
+   "windows": [
+    {
+     "fromAge": 62,
+     "toAge": 62,
+     "pctTaxable": 0.126,
+     "pctTraditional": 0.874,
+     "pctRoth": 0,
+     "convAmt": "#undefined"
+    },
+    {
+     "fromAge": 63,
+     "toAge": 63,
+     "pctTaxable": 0.0968,
+     "pctTraditional": 0.9032,
+     "pctRoth": 0,
+     "convAmt": "#undefined"
+    },
+    {
+     "fromAge": 64,
+     "toAge": 64,
+     "pctTaxable": 0.0919,
+     "pctTraditional": 0.9081,
+     "pctRoth": 0,
+     "convAmt": "#undefined"
+    },
+    {
+     "fromAge": 65,
+     "toAge": 65,
+     "pctTaxable": 0.1119,
+     "pctTraditional": 0.8881,
+     "pctRoth": 0,
+     "convAmt": "#undefined"
+    },
+    {
+     "fromAge": 66,
+     "toAge": 66,
+     "pctTaxable": 0.1021,
+     "pctTraditional": 0.8979,
+     "pctRoth": 0,
+     "convAmt": "#undefined"
+    },
+    {
+     "fromAge": 67,
+     "toAge": 67,
+     "pctTaxable": 0.1414,
+     "pctTraditional": 0.8586,
+     "pctRoth": 0,
+     "convAmt": "#undefined"
+    },
+    {
+     "fromAge": 68,
+     "toAge": 68,
+     "pctTaxable": 0.1597,
+     "pctTraditional": 0.8403,
+     "pctRoth": 0,
+     "convAmt": "#undefined"
+    },
+    {
+     "fromAge": 69,
+     "toAge": 69,
+     "pctTaxable": 0.1525,
+     "pctTraditional": 0.8406,
+     "pctRoth": 0.0069,
+     "convAmt": "#undefined"
+    },
+    {
+     "fromAge": 70,
+     "toAge": 70,
+     "pctTaxable": 0.8319,
+     "pctTraditional": 0.1388,
+     "pctRoth": 0.0293,
+     "convAmt": "#undefined"
+    },
+    {
+     "fromAge": 71,
+     "toAge": 71,
+     "pctTaxable": 0.836,
+     "pctTraditional": 0.1439,
+     "pctRoth": 0.0201,
+     "convAmt": "#undefined"
+    },
+    {
+     "fromAge": 72,
+     "toAge": 72,
+     "pctTaxable": 0.7877,
+     "pctTraditional": 0.1684,
+     "pctRoth": 0.0439,
+     "convAmt": "#undefined"
+    },
+    {
+     "fromAge": 73,
+     "toAge": 73,
+     "pctTaxable": 0.6037,
+     "pctTraditional": 0.2541,
+     "pctRoth": 0.1422,
+     "convAmt": "#undefined"
+    },
+    {
+     "fromAge": 74,
+     "toAge": 74,
+     "pctTaxable": 0.2232,
+     "pctTraditional": 0.4399,
+     "pctRoth": 0.3369,
+     "convAmt": "#undefined"
+    },
+    {
+     "fromAge": 75,
+     "toAge": 75,
+     "pctTaxable": 0.2555,
+     "pctTraditional": 0.4409,
+     "pctRoth": 0.3036,
+     "convAmt": "#undefined"
+    },
+    {
+     "fromAge": 76,
+     "toAge": 76,
+     "pctTaxable": 0.2272,
+     "pctTraditional": 0.7728,
+     "pctRoth": 0,
+     "convAmt": "#undefined"
+    },
+    {
+     "fromAge": 77,
+     "toAge": 77,
+     "pctTaxable": 0.2226,
+     "pctTraditional": 0.7774,
+     "pctRoth": 0,
+     "convAmt": "#undefined"
+    },
+    {
+     "fromAge": 78,
+     "toAge": 78,
+     "pctTaxable": 0.7571,
+     "pctTraditional": 0.0369,
+     "pctRoth": 0.2061,
+     "convAmt": "#undefined"
+    },
+    {
+     "fromAge": 79,
+     "toAge": 79,
+     "pctTaxable": 0.8286,
+     "pctTraditional": 0.1036,
+     "pctRoth": 0.0677,
+     "convAmt": "#undefined"
+    },
+    {
+     "fromAge": 80,
+     "toAge": 80,
+     "pctTaxable": 0.25,
+     "pctTraditional": 0.75,
+     "pctRoth": 0,
+     "convAmt": "#undefined"
+    },
+    {
+     "fromAge": 81,
+     "toAge": 81,
+     "pctTaxable": 0.2349,
+     "pctTraditional": 0.7651,
+     "pctRoth": 0,
+     "convAmt": "#undefined"
+    },
+    {
+     "fromAge": 82,
+     "toAge": 82,
+     "pctTaxable": 0.2297,
+     "pctTraditional": 0.7703,
+     "pctRoth": 0,
+     "convAmt": "#undefined"
+    },
+    {
+     "fromAge": 83,
+     "toAge": 85,
+     "pctTaxable": 0.2505,
+     "pctTraditional": 0.065,
+     "pctRoth": 0.6845,
+     "convAmt": "#undefined"
+    },
+    {
+     "fromAge": 86,
+     "toAge": 86,
+     "pctTaxable": 0.253,
+     "pctTraditional": 0.0419,
+     "pctRoth": 0.7051,
+     "convAmt": "#undefined"
+    },
+    {
+     "fromAge": 87,
+     "toAge": 87,
+     "pctTaxable": 0.2424,
+     "pctTraditional": 0.1505,
+     "pctRoth": 0.6071,
+     "convAmt": "#undefined"
+    },
+    {
+     "fromAge": 88,
+     "toAge": 88,
+     "pctTaxable": 0.2485,
+     "pctTraditional": 0.1898,
+     "pctRoth": 0.5617,
+     "convAmt": "#undefined"
+    },
+    {
+     "fromAge": 89,
+     "toAge": 89,
+     "pctTaxable": 0.2405,
+     "pctTraditional": 0.0894,
+     "pctRoth": 0.6701,
+     "convAmt": "#undefined"
+    },
+    {
+     "fromAge": 90,
+     "toAge": 90,
+     "pctTaxable": 0.2475,
+     "pctTraditional": 0.0443,
+     "pctRoth": 0.7082,
+     "convAmt": "#undefined"
+    },
+    {
+     "fromAge": 91,
+     "toAge": 91,
+     "pctTaxable": 0.3273,
+     "pctTraditional": 0.2153,
+     "pctRoth": 0.4574,
+     "convAmt": "#undefined"
+    },
+    {
+     "fromAge": 92,
+     "toAge": 92,
+     "pctTaxable": 0.3129,
+     "pctTraditional": 0.2329,
+     "pctRoth": 0.4542,
+     "convAmt": "#undefined"
+    },
+    {
+     "fromAge": 93,
+     "toAge": 93,
+     "pctTaxable": 0.3032,
+     "pctTraditional": 0.2259,
+     "pctRoth": 0.4709,
+     "convAmt": "#undefined"
+    },
+    {
+     "fromAge": 94,
+     "toAge": 94,
+     "pctTaxable": 0,
+     "pctTraditional": 0.5434,
+     "pctRoth": 0.4566,
+     "convAmt": "#undefined"
+    },
+    {
+     "fromAge": 95,
+     "toAge": 95,
+     "pctTaxable": 0,
+     "pctTraditional": 0.9956,
+     "pctRoth": 0.0044,
+     "convAmt": "#undefined"
+    }
+   ],
+   "source": "optimizer",
+   "goal": "max-sustainable-spending"
+  },
+  "perYearPolicyHash": "cd62797ab51481dc",
+  "metric": "351.7901523037605",
+  "evaluations": 143586,
+  "ranOut": false,
+  "conversionsDisabled": null,
+  "conversionBaselineMetric": "\"#undefined\"",
+  "solvedSpendingMultiplier": "0.7571543830186185",
+  "projection": {
+   "aggregates": {
+    "lifetimeFedTax": "191432.8479598804",
+    "lifetimeFedTaxReal": "118114.23899333207",
+    "lifetimeRMD": "485423.27059194585",
+    "lifetimeRMDReal": "251211.8600074964",
+    "lifetimeConversion": "0",
+    "lifetimeConversionReal": "0",
+    "endTotalNominal": "877.1355184306904",
+    "endTotalReal": "351.7901523037605",
+    "endTaxAdjustedNominal": "877.1355184306904",
+    "endTaxAdjustedReal": "351.7901523037605",
+    "yearsCovered": "38",
+    "lifetimeShortfallReal": "0",
+    "ranOut": "false",
+    "overrideEvents": "[]"
+   },
+   "rows": [
+    "a39f3e4a98444625",
+    "575d1d8d7a61409e",
+    "a2032c6241e4108e",
+    "ad796d9babe81094",
+    "b6093cc666f6d535",
+    "86bfc469b9f166a2",
+    "47c587ed2a848df1",
+    "2ee2f20886c06e7e",
+    "fed2daecdc0dec47",
+    "e6145079c3ab5a46",
+    "36e8b967a95f09a9",
+    "6f0b314ff8f9e2c6",
+    "ca66fc6ab623465f",
+    "940bffa9575b0d98",
+    "98c33d77bd89f1d9",
+    "e3d7536258bd4655",
+    "16e30852cc9c6816",
+    "78189c72bd740eb2",
+    "41c53092a04ec81e",
+    "59b044036b10a607",
+    "cc605482fcb5cfa3",
+    "105a07ae919b30d7",
+    "4e8ffb116e74c186",
+    "fba5b60735064a86",
+    "4afaff7703aa8a90",
+    "3cf0f24be9e17d53",
+    "382fdbb5c435f372",
+    "2a8a40fed0a04cb0",
+    "50c186f9bd089676",
+    "cb8b1e8846b39b7a",
+    "8d92fb3a9b926d8a",
+    "21b37d71c700c588",
+    "bccb56593f82a015",
+    "8c619f48cb6f9331",
+    "674cc90898db985d",
+    "400676761b2d977d",
+    "c4bf3927f4bce265",
+    "d6be81117feaca9c"
+   ]
+  }
+ }
+}

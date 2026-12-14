@@ -14,6 +14,7 @@ const HEAVY = process.env.HEAVY === '1';
 
 const OPT_FILES = [
   'src/engine/optimizer.test.ts',
+  'src/engine/optimizer.conversionGate.test.ts',
   'src/engine/optimizer.isolation.test.ts',
   'src/engine/optimizer.smoke.test.ts',
   'src/engine/optimizer.swl.test.ts',
@@ -26,6 +27,20 @@ const OPT_FILES = [
   'src/engine/qcd.optimizer.test.ts',
   'src/engine/hsa.optimizer.test.ts',
   'src/engine/tips.optimizer.test.ts',
+  'src/engine/audit/optimizerAudit.test.ts',
+  'src/engine/optimizer2/propose/lp/fidelity.v1.test.ts',
+  'src/engine/optimizer2/optimizer2.test.ts',
+  'src/engine/optimizer2/optimizer2.goals.test.ts',
+  'src/engine/optimizer2/earlyWithdrawals.goals.test.ts',
+  'src/engine/optimizer2/lockedExpenses.goals.test.ts',
+  'src/engine/__scorecard__/improvePool.test.ts',
+  'src/engine/optimizeEngine.test.ts',
+  'src/engine/__scorecard__/coreRatchet.me1.test.ts',
+  'src/engine/__scorecard__/coreRatchet.me2.test.ts',
+  'src/engine/__scorecard__/coreRatchet.me3.test.ts',
+  'src/engine/__scorecard__/coreRatchet.mix.test.ts',
+  // Explanation gate: no optimizer runs, but ~10 s of projections over the stored scorecard results.
+  'src/engine/audit/explanationGate.test.ts',
 ];
 
 const HEAVY_EXCLUDE = HEAVY ? [] : ['src/engine/__study__/**'];
@@ -46,6 +61,10 @@ export default defineConfig({
           name: 'fast',
           include: ['src/**/*.test.ts', 'src/**/*.test.tsx', 'tests/**/*.test.ts'],
           exclude: [...configDefaults.exclude, ...OPT_FILES, 'src/engine/__study__/**'],
+          // The 5 s default is wall clock: a 2 s solver test (moves.test.ts audit
+          // reproduction, crude.test.ts) runs 6-10 s with one file per core plus
+          // desktop load, and timed out. Speed is kept by OPT_FILES and budgets, not here.
+          testTimeout: 30_000,
         },
       },
       {

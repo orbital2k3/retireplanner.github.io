@@ -1,0 +1,34 @@
+{
+ "D-owned · max-end-balance": {
+  "headline": 6102801,
+  "metric": 6102801,
+  "gap": 3,
+  "baseMatches": true,
+  "boundaryFeasible": null,
+  "floorMargin": -618998,
+  "verifierInversions": 35,
+  "cert": {
+   "gapBound": 0,
+   "inversions": 35,
+   "floorMargin": -618998,
+   "seedSpread": 962,
+   "lpBound": 6113932
+  }
+ },
+ "K-owned · max-end-balance": {
+  "headline": 1729979,
+  "metric": 1729979,
+  "gap": 25,
+  "baseMatches": true,
+  "boundaryFeasible": null,
+  "floorMargin": -436194,
+  "verifierInversions": 32,
+  "cert": {
+   "gapBound": 25,
+   "inversions": 32,
+   "floorMargin": -426740,
+   "seedSpread": 6127,
+   "lpBound": 1761882
+  }
+ }
+}
